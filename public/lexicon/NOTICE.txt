@@ -1,0 +1,84 @@
+字记 0.4.0 · 组词和释义
+
+一、练习及补充词条
+随应用编写的简明释义和注音位于 src/content/lessons.json、extra.json 和 extendedPractice.json，与下列词典分开保存。
+
+二、词典释义
+public/lexicon/*.json 中的 glosses 来自中文维基词典贡献者，通过 Kaikki.org 与 Wiktextract 提取。使用 2026-12-01 中文维基词典快照，提取日期为 2026-12-13。按 CC BY-SA 4.0 许可提供，改编的释义数据亦遵循相同许可。已选择及节取义项、过滤部分条目、用 OpenCC 转简、整理文字及标点、添加繁简检索键并分组。界面自动生成的拼音可能有误。作者未对本应用背书。
+https://creativecommons.org/licenses/by-sa/4.0/
+https://kaikki.org/zhwiktionary/漢語/
+https://github.com/tatuylonen/wiktextract
+每条 glosses 记录第二项保留来源词头。将该词头接在 https://zh.wiktionary.org/wiki/ 之后即可查看原文及历史贡献者。词典释义下方也可查看来源词头。
+
+三、组词与频率
+examples 基于 phrase-pinyin-data 0.20.1 的 large_pinyin.txt，使用 jieba 的词频进行筛选和排序，按汉字及读音整理，部分词形使用 OpenCC 转换。以下为来源及许可。
+https://github.com/mozillazg/phrase-pinyin-data
+MIT License
+
+Copyright (c) 2017 mozillazg
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+https://github.com/fxsjy/jieba
+The MIT License (MIT)
+
+Copyright (c) 2013 Sun Junyi
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+四、成语词库和扩展练习
+成语索引和各分组的 idioms 字段选用码谱 chinese-dictionary 的 idiom.json，经筛选、标点整理、补充解释与读音校订。保留本地精选词条。词条读音参考上列 phrase-pinyin-data 与 pinyin-pro，练习顺序参考 jieba 词频。扩展练习的简明释义由本应用编写。
+https://github.com/mapull/chinese-dictionary/tree/e804ada333b68afddfdccbe8dcc938a72da157a7
+码谱对汇总数据采用 MIT 许可，并提示部分数据的原始来源无法确认。发布或商用前请复核权利来源。
+
+MIT License
+
+Copyright (c) 2021 码谱
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

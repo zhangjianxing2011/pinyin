@@ -1,0 +1,19 @@
+{
+  "name": "hanzi-writer-data",
+  "version": "2.0.1",
+  "count": 9574,
+  "bytes": 32244361,
+  "sha256": "cd01f82a6a1e4b4656b63a125186aeaa1486e1f6b41a9213fca6cbb9b5d4a7a0",
+  "license": "Arphic Public License",
+  "licenseFile": "/hanzi/ARPHICPL.TXT",
+  "licenseSHA256": "5590533436c70f10f2f524ee61456238c290175c6662fbe1c700b5f038a6d328",
+  "attribution": "Hanzi Writer uses data from the excellent [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) project and fonts from [Arphic](http://www.arphic.com.tw/en/home/index). You can redistribute and/or modify the font data under the terms of the Arphic Public License as published by Arphic Technology Co., Ltd. You should have\nreceived a copy of this license (the directory \"APL\") in the data folder of this repository;\nif not, see <http://ftp.gnu.org/non-gnu/chinese-fonts-truetype/LICENSE>.\n\nArphic PL KaitiM GB and UKai\nCopyright 1999 Arphic Technology Co., Ltd.; licensed under the Arphic Public License\nhttp://www.arphic.com.tw/en/home/index\n\nMake Me a Hanzi\nCopyright 1999 Arphic Technology Co., Ltd., copyright 2016 Shaunak Kishore; licensed under the Arphic Public License\nhttps://github.com/skishore/makemeahanzi",
+  "source": "https://registry.npmjs.org/hanzi-writer-data/-/hanzi-writer-data-2.0.1.tgz",
+  "archive": "Verbatim JSON members, sorted by Unicode code point. Byte offsets reset in each 32-member group.",
+  "renderer": {
+    "name": "hanzi-writer",
+    "version": "3.7.3",
+    "license": "MIT",
+    "source": "https://github.com/chanind/hanzi-writer"
+  }
+}

@@ -1,0 +1,9 @@
+{
+ "compilerOptions":{
+   "target":"ES2022","module":"ESNext","lib":["DOM","DOM.Iterable","ES2022","WebWorker"],
+   "types":["vite/client","node"],"moduleResolution":"bundler","strict":true,"skipLibCheck":true,
+   "allowSyntheticDefaultImports":true,"resolveJsonModule":true,"esModuleInterop":true,
+   "isolatedModules":true,"noEmit":true,"useDefineForClassFields":true
+ },
+ "include":["src/**/*.ts","src/**/*.vue","capacitor.config.ts","vite.config.ts"]
+}

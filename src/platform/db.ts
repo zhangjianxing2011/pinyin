@@ -1,0 +1,116 @@
+import { Capacitor } from '@capacitor/core'
+import type { SavedItem, Session } from '../domain/contracts'
+import { decodeSession, encodeSession, keyFor, validReadings } from './checkpoint'
+import { kindOf, openSQLite, pageSize, type Kind, type StorageBackend } from './sqlite'
+
+/** Browser preview only. Native database failures must never silently switch stores. */
+export function browserStore(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>): StorageBackend {
+  const wordsKey = 'ziji.mistakes.v1'
+  const resumeKey = 'ziji.resume.v1'
+  const read = (): SavedItem[] => {
+    const items = JSON.parse(storage.getItem(wordsKey) ?? '[]')
+    if (!Array.isArray(items)) throw new Error('错字集格式不正确')
+    return items
+  }
+  const write = (items: SavedItem[]) => storage.setItem(wordsKey, JSON.stringify(items))
+  const compare = (a: SavedItem, b: SavedItem) => {
+    if (a.createdMs !== b.createdMs) return b.createdMs - a.createdMs
+    // Match SQLite's BINARY (UTF-8) ordering for supplementary characters too.
+    const left = Array.from(a.text), right = Array.from(b.text)
+    for (let i = 0; i < Math.min(left.length, right.length); i++) {
+      const delta = left[i]!.codePointAt(0)! - right[i]!.codePointAt(0)!
+      if (delta) return delta
+    }
+    return left.length - right.length
+  }
+  return {
+    async get(text) { return read().find(i => i.text === text) ?? null },
+    async add(item) {
+      const items = read()
+      if (items.some(i => i.text === item.text)) return 'exists'
+      write([...items, item])
+      return 'added'
+    },
+    async update(item) {
+      const items = read()
+      const existing = items.find(i => i.text === item.text)
+      if (!existing) throw new Error('该记录已移除')
+      Object.assign(existing, item, { createdMs: existing.createdMs })
+      write(items)
+    },
+    async remove(text) { write(read().filter(i => i.text !== text)) },
+    async list(kind, query, offset) {
+      const items = read().filter(i => (kind === 'all' || kindOf(i.text) === kind) &&
+        i.text.includes(query)).sort(compare)
+      return { total: items.length, items: items.slice(offset, offset + pageSize) }
+    },
+    async load() { return storage.getItem(resumeKey) },
+    async save(snapshot) {
+      if (snapshot === null) storage.removeItem(resumeKey)
+      else storage.setItem(resumeKey, snapshot)
+    },
+  }
+}
+
+function snapshotItem(item: SavedItem): SavedItem {
+  const text = keyFor(item.text)
+  if (!validReadings(item.readings, Array.from(text).length) ||
+      !Number.isSafeInteger(item.createdMs) || !Number.isSafeInteger(item.updatedMs)) {
+    throw new Error('字词记录不完整')
+  }
+  return { ...item, text, readings: [...item.readings] }
+}
+
+export function createDatabase(open: () => Promise<StorageBackend>) {
+  let handle: Promise<StorageBackend> | undefined
+  let tail: Promise<void> = Promise.resolve()
+  let epoch = 0
+
+  function connect() {
+    return handle ??= open().catch(error => {
+      handle = undefined
+      throw error
+    })
+  }
+
+  // A rejected operation must not poison the queue. Reads wait for prior commits.
+  function enqueue<T>(job: (db: StorageBackend) => Promise<T>) {
+    const result = tail.then(async () => job(await connect()))
+    tail = result.then(() => undefined, () => undefined)
+    return result
+  }
+
+  return {
+    async initDB() { await connect() },
+    async getItem(text: string) {
+      return enqueue(db => db.get(keyFor(text)))
+    },
+    async addItem(item: SavedItem) {
+      const copy = snapshotItem(item)
+      return enqueue(db => db.add(copy))
+    },
+    async updateItem(item: SavedItem) {
+      const copy = snapshotItem(item)
+      return enqueue(db => db.update(copy))
+    },
+    async removeItem(text: string) { return enqueue(db => db.remove(keyFor(text))) },
+    async listItems(kind: Kind, query: string, offset: number) {
+      if (!Number.isSafeInteger(offset) || offset < 0) throw new Error('分页位置无效')
+      return enqueue(db => db.list(kind, query.replace(/\s+/gu, ''), offset))
+    },
+    async readSession(): Promise<Session | null> {
+      return enqueue(async db => decodeSession(await db.load()))
+    },
+    sessionEpoch() { return epoch },
+    async writeSession(session: Session | null, capturedEpoch = epoch) {
+      if (capturedEpoch !== epoch) return
+      if (session === null) epoch++
+      const snapshot = encodeSession(session)
+      return enqueue(db => db.save(snapshot))
+    },
+  }
+}
+
+export const {
+  initDB, getItem, addItem, updateItem, removeItem, listItems, readSession, writeSession, sessionEpoch,
+} = createDatabase(async () => Capacitor.isNativePlatform() ? openSQLite() : browserStore(localStorage))

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.cache/
+.env*
+*.jks
+*.keystore
+*.log
+public/hanzi/
+src/content/glyphIndex.json
+android/local.properties
+android/.gradle/
+android/**/build/

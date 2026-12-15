@@ -1,0 +1,106 @@
+<p align="center">
+  <img src="public/mark.png" width="88" alt="字记应用图标">
+</p>
+
+<h1 align="center">字记</h1>
+
+<p align="center">
+  离线查字词、学笔顺、打印错字练习纸。<br>
+  <strong>Android 13 及以上</strong> · v0.4.0 · 无需注册
+</p>
+
+<p align="center">
+  <a href="https://github.com/zhangjianxing2011/pinying/releases/latest">下载 APK</a> ·
+  <a href="https://github.com/zhangjianxing2011/pinying/actions/workflows/android-apk.yml">查看构建</a>
+</p>
+
+在发布页的 Assets 中选择 `pinying-v版本号.apk`。体验版使用临时测试签名，不同构建可能无法覆盖安装。卸载前请注意，本机学习记录会随应用一起删除。
+
+## 查字与练习
+
+| 字词练习 | 多音字 | 成语释义 |
+| :---: | :---: | :---: |
+| [![首页展示四字成语第 3 组和学写永字的入口](docs/screenshots/practice.png)](docs/screenshots/practice.png) | [![选中行的 háng 读音，显示银行、行业、行列](docs/screenshots/readings.png)](docs/screenshots/readings.png) | [![纸上谈兵的逐字注音、释义和纸字笔顺](docs/screenshots/idiom.png)](docs/screenshots/idiom.png) |
+
+- **查单字**　搜「行」，点 *xíng* 看「行走」，点 *háng* 看「银行」。组词跟着读音变化。
+- **查词语**　一次可查 1 至 20 个汉字。搜「纸上谈兵」看带拼音的释义，点词中的任意字就能看它的写法。也可以输入「不入虎穴，焉得虎子」这样的分句成语。
+- **换一组**　每组最多 6 个词。点「换一组」在当前分类里继续练，点组号可直接跳转。四个分类分别记住上次练到的组次。
+
+| 练习分类 | 条目数 | 组数 |
+| --- | ---: | ---: |
+| 多音字 | 156 | 26 |
+| 轻声与声调 | 156 | 26 |
+| 常用单词 | 404 | 68 |
+| 四字成语 | 44,583 | 7,431 |
+| **合计** | **45,299** | **7,551** |
+
+练习中的每个词都配有拼音和释义。离线搜索还可查询非四字成语等词条，部分生僻字暂无笔顺。
+
+## 从笔顺到练习纸
+
+| 分笔学写 | 错字集 | 打印预览 |
+| :---: | :---: | :---: |
+| [![永字的四线三格拼音和暂停在第三笔的田字格演示](docs/screenshots/strokes.png)](docs/screenshots/strokes.png) | [![错字集按单字和词组筛选，保留收录时的读音](docs/screenshots/book.png)](docs/screenshots/book.png) | [![多组字词紧凑排列的拼音和汉字练习纸](docs/screenshots/print.png)](docs/screenshots/print.png) |
+
+1. **看写法**　在四线三格里看拼音，在田字格里看汉字。可以暂停、继续，或点选某一笔反复看。只想练汉字时，在「设置与关于」关闭「显示拼音拼读与书写」，组词和释义仍保留注音。
+2. **收错字**　点「加入错字集」或「收录整词」，保存字词和当前读音。相同字词只收录一次，之后可以更新读音。
+3. **印练习纸**　在错字集筛选后点「打印」，再点「已选」勾选字词。选好版式后，交给 Android 系统打印或保存为 PDF。
+
+三种版式都保留四线三格和田字格。每行 9 格，词间空 1 格。比如「还钱」「快乐」可以排在同一行，剩下的位置放不下「画龙点睛」，就把它整词移到下一行。
+
+| 版式 | 四线三格 | 田字格 |
+| --- | --- | --- |
+| 只印汉字 | 留空，练注音 | 印汉字 |
+| 只印拼音 | 印拼音 | 留空，看拼音写字 |
+| 拼音和汉字 | 印拼音 | 印对应汉字 |
+
+**本机存储**　错字集和学习进度只保存在本机。卸载应用或清除数据会丢失记录，练习纸 PDF 无法用来恢复错字集。
+
+## 本地运行
+
+应用使用 Vue 3、TypeScript 和 Capacitor 8。两个 Web Worker 分别处理拼音和字形，Android 端使用 SQLite 保存错字集。当前提供 Android 工程。
+
+### 网页预览
+
+在项目根目录使用 Node.js 22.20 和 npm 10 运行以下命令。首次安装依赖需要联网。
+
+```sh
+npm ci
+npm run dev
+```
+
+打开终端显示的本地地址。网页预览与手机上的学习记录相互独立。
+
+### 构建 Android 调试包
+
+安装 JDK 21 和 Android SDK 36，设置 `JAVA_HOME` 和 `ANDROID_HOME`。在项目根目录完成 `npm ci` 后，用 PowerShell 执行以下命令。
+
+```powershell
+npm run android
+Set-Location android
+.\gradlew.bat :app:assembleDebug
+```
+
+调试包生成在 `android/app/build/outputs/apk/debug/app-debug.apk`。调试包和体验包使用测试签名，仅供开发和试用。
+
+### 通过标签自动打包
+
+推送形如 `v0.4.0` 的版本标签后，[GitHub Actions](.github/workflows/android-apk.yml) 会检查版本、运行测试、构建体验版并验证签名。通过后，APK 和 SHA-256 校验文件会出现在 [Releases](https://github.com/zhangjianxing2011/pinying/releases) 中。普通分支提交不会触发发布。
+
+下一版发布前，同步更新 `package.json`、`package-lock.json` 和 `android/app/build.gradle` 中的版本号，递增 `versionCode`，再提交变更。以已提交的 0.4.1 版为例，执行以下命令。
+
+```sh
+git push origin main
+git tag -a v0.4.1 -m "字记 0.4.1"
+git push origin v0.4.1
+```
+
+[开发指南](docs/development.md) 收录了测试命令、模拟器验证、签名与打包、词库维护和版本记录。
+
+## 数据来源与许可
+
+- 拼音由 [pinyin-pro](https://github.com/zh-lx/pinyin-pro) 辅助标注。组词和释义来自项目自编内容、维基词典、码谱等来源。自动注音和释义尚未逐条人工审校。
+- 汉字笔顺使用 [Hanzi Writer](https://github.com/chanind/hanzi-writer) 和 [Hanzi Writer Data](https://github.com/chanind/hanzi-writer-data)，字形数据遵循文鼎公众授权书（Arphic Public License）。
+- 维基词典改编释义遵循 CC BY-SA 4.0。码谱汇总数据标注为 MIT，部分上游来源尚未确认，商用前请复核相关权利。
+
+详见[词库来源与许可](public/lexicon/NOTICE.txt)和[第三方组件声明](public/notices/THIRD_PARTY.txt)。这些许可分别适用于对应的资源和组件，项目自身代码暂未声明开源许可。

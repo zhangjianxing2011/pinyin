@@ -1,0 +1,22 @@
+[
+  { "marked": "mā", "base": "ma", "tone": 1, "position": 1, "dots": 0 },
+  { "marked": "má", "base": "ma", "tone": 2, "position": 1, "dots": 0 },
+  { "marked": "mǎ", "base": "ma", "tone": 3, "position": 1, "dots": 0 },
+  { "marked": "mà", "base": "ma", "tone": 4, "position": 1, "dots": 0 },
+  { "marked": "ma", "base": "ma", "tone": 0, "position": -1, "dots": 0 },
+  { "marked": "yòng", "base": "yong", "tone": 4, "position": 1, "dots": 0 },
+  { "marked": "nǚ", "base": "nü", "tone": 3, "position": 1, "dots": 2 },
+  { "marked": "lǜ", "base": "lü", "tone": 4, "position": 1, "dots": 2 },
+  { "marked": "lí", "base": "li", "tone": 2, "position": 1, "dots": 0 },
+  { "marked": "qù", "base": "qu", "tone": 4, "position": 1, "dots": 0 },
+  { "marked": "jú", "base": "ju", "tone": 2, "position": 1, "dots": 1 },
+  { "marked": "xū", "base": "xu", "tone": 1, "position": 1, "dots": 0 },
+  { "marked": "yǔ", "base": "yu", "tone": 3, "position": 1, "dots": 0 },
+  { "marked": "niú", "base": "niu", "tone": 2, "position": 2, "dots": 1 },
+  { "marked": "niǔ", "base": "niu", "tone": 3, "position": 2, "dots": 1 },
+  { "marked": "liù", "base": "liu", "tone": 4, "position": 2, "dots": 1 },
+  { "marked": "duì", "base": "dui", "tone": 4, "position": 2, "dots": 0 },
+  { "marked": "biān", "base": "bian", "tone": 1, "position": 2, "dots": 1 },
+  { "marked": "chuāng", "base": "chuang", "tone": 1, "position": 3, "dots": 0 },
+  { "marked": "shuāng", "base": "shuang", "tone": 1, "position": 3, "dots": 0 }
+]

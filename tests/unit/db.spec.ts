@@ -1,0 +1,217 @@
+import { DatabaseSync } from 'node:sqlite'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import type { SavedItem, Session } from '../../src/domain/contracts'
+import { browserStore, createDatabase } from '../../src/platform/db'
+import { migrations, schemaVersion } from '../../src/platform/migrations'
+import { createSqlBackend } from '../../src/platform/sqlite'
+
+const cleanup: (() => void)[] = []
+afterEach(() => { while (cleanup.length) cleanup.pop()!() })
+
+function open(path = ':memory:') {
+  const db = new DatabaseSync(path)
+  cleanup.push(() => { if (db.isOpen) db.close() })
+  return db
+}
+
+// Exercise the same ordered statements as the Android plugin, using real transactions.
+function migrate(db: DatabaseSync, steps = migrations) {
+  for (const step of steps) {
+    const version = db.prepare('PRAGMA user_version').get()!.user_version as number
+    if (step.toVersion <= version) continue
+    db.exec('BEGIN')
+    try {
+      for (const sql of step.statements) db.exec(sql)
+      db.exec('PRAGMA user_version=' + step.toVersion)
+      db.exec('COMMIT')
+    } catch (e) {
+      db.exec('ROLLBACK')
+      throw e
+    }
+  }
+}
+
+function sqlStore(db: DatabaseSync) {
+  return createSqlBackend({
+    async query(sql, params) { return { values: db.prepare(sql).all(...params) } },
+    async run(sql, params) {
+      const result = db.prepare(sql).run(...params)
+      return { changes: { changes: Number(result.changes) } }
+    },
+  })
+}
+
+function memoryStorage() {
+  const values = new Map<string, string>()
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value) },
+    removeItem: (key: string) => { values.delete(key) },
+  }
+}
+
+function bank(): SavedItem {
+  return { text: '银行', readings: ['yín','háng'], sourceWord: null, sourceIndex: null,
+    createdMs: 1739000012345, updatedMs: 1739000012345 }
+}
+function progress(): Session {
+  return { text: '人人', index: 1, readings: ['rén','rén'], pinyin: [3,0],
+    hanzi: [2,1], channel: 'hanzi', version: 1 }
+}
+
+for (const backend of ['SQLite', 'browser']) {
+  const fresh = () => {
+    if (backend === 'browser') {
+      const storage = memoryStorage()
+      return createDatabase(async () => browserStore(storage))
+    }
+    const sql = open()
+    migrate(sql)
+    return createDatabase(async () => sqlStore(sql))
+  }
+
+  describe(backend, () => {
+    it('serializes 20 concurrent saves and preserves original timestamps on duplicates', async () => {
+      const db = fresh()
+      const result = await Promise.all(Array.from({ length: 20 }, (_, i) =>
+        db.addItem({ ...bank(), text: '　银 行 ', createdMs: bank().createdMs + i })))
+      expect(result.filter(v => v === 'added')).toHaveLength(1)
+      expect(result.filter(v => v === 'exists')).toHaveLength(19)
+      expect(await db.getItem('银行')).toEqual(bank())
+    })
+
+    it('retains source and readings until explicit change, supports undo without overwriting a new item', async () => {
+      const db = fresh()
+      await db.addItem(bank())
+      const first = { ...bank(), text: '行', readings: ['háng'], sourceWord: '银行', sourceIndex: 1 }
+      const changed = { ...first, readings: ['xíng'], sourceWord: '行走', sourceIndex: 0, updatedMs: first.updatedMs + 1 }
+      await db.addItem(first)
+      expect(await db.addItem(changed)).toBe('exists')
+      expect(await db.getItem('行')).toEqual(first)
+      await db.updateItem({ ...changed, createdMs: 1 })
+      expect(await db.getItem('行')).toEqual(changed)
+      await db.removeItem('行')
+      expect(await db.getItem('银行')).toEqual(bank())
+      expect(await db.addItem(changed)).toBe('added')
+      expect(await db.addItem(first)).toBe('exists')
+      expect(await db.getItem('行')).toEqual(changed)
+      await db.removeItem('行')
+      await expect(db.updateItem(first)).rejects.toThrow()
+      expect((await db.listItems('all', '', 0)).total).toBe(1)
+    })
+
+    it('paginates equal timestamps, includes supplementary characters and treats queries literally', async () => {
+      const db = fresh()
+      for (let i = 0; i < 55; i++) {
+        await db.addItem({ ...bank(), text: String.fromCodePoint(0x4e00 + i) + '行' })
+      }
+      await db.addItem({ ...bank(), text: '𠮷', readings: [null] })
+      const page = await db.listItems('phrase', '行', 0)
+      const tail = await db.listItems('phrase', '行', 50)
+      expect(page.total).toBe(55)
+      expect(page.items.length).toBe(50)
+      expect(new Set([...page.items, ...tail.items].map(i => i.text)).size).toBe(55)
+      expect((await db.listItems('char', '', 0)).items[0]!.text).toBe('𠮷')
+      expect((await db.listItems('all', "' OR 1=1 --", 0)).total).toBe(0)
+      await expect(db.addItem({ ...bank(), text: 'A行' })).rejects.toThrow()
+    })
+
+    it('copies progress before enqueue, rejects malformed saves, guards against stale callbacks after clearing', async () => {
+      const db = fresh()
+      const s = progress()
+      const before = db.sessionEpoch()
+      const pending = db.writeSession(s)
+      s.hanzi[1] = 2
+      await pending
+      expect(await db.readSession()).toEqual(progress())
+      await expect(db.writeSession({ ...s, index: 2 })).rejects.toThrow()
+      await Promise.all([db.writeSession(s), db.writeSession(null)])
+      await db.writeSession(progress(), before)
+      expect(await db.readSession()).toBeNull()
+      await db.writeSession(progress())
+      expect(await db.readSession()).toEqual(progress())
+    })
+  })
+}
+
+it('shares initialization, retries after failure and does not poison later writes', async () => {
+  let opens = 0
+  const storage = memoryStorage()
+  const db = createDatabase(async () => {
+    if (++opens === 1) throw new Error('open failed')
+    return browserStore(storage)
+  })
+  await expect(db.initDB()).rejects.toThrow('open failed')
+  await Promise.all([db.initDB(), db.initDB(), db.initDB()])
+  expect(opens).toBe(2)
+  const save = storage.setItem
+  storage.setItem = () => { throw new Error('full') }
+  await expect(db.addItem(bank())).rejects.toThrow('full')
+  storage.setItem = save
+  expect(await db.addItem(bank())).toBe('added')
+})
+
+it('enforces kind and key constraints even when the UI is bypassed', () => {
+  const db = open()
+  migrate(db)
+  const insert = db.prepare("INSERT INTO mistakes VALUES (?,?,'[null]',NULL,NULL,0,0,'1')")
+  for (const [key, kind] of [['', 'char'], ['银行', 'char'], ['字', 'phrase'],
+    ['字'.repeat(21), 'phrase'], ['用', 'other']]) {
+    expect(() => insert.run(key!, kind!)).toThrow()
+  }
+  insert.run('行', 'char')
+  expect(() => insert.run('行', 'char')).toThrow()
+})
+
+it('recovers after a missing write acknowledgment without duplicating the committed item', async () => {
+  const db = open()
+  migrate(db)
+  const backend = sqlStore(db)
+  const interrupted = createDatabase(async () => ({
+    ...backend,
+    async add(item) {
+      await backend.add(item)
+      throw new Error('lost acknowledgment')
+    },
+  }))
+  await expect(interrupted.addItem(bank())).rejects.toThrow('lost acknowledgment')
+  const restarted = createDatabase(async () => sqlStore(db))
+  expect(await restarted.getItem('银行')).toEqual(bank())
+  expect(await restarted.addItem(bank())).toBe('exists')
+  expect((await restarted.listItems('all', '', 0)).total).toBe(1)
+})
+
+it('upgrades a file database, rolls back failed DDL and restarts with the last full snapshot', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ziji-db-'))
+  cleanup.push(() => rmSync(dir, { recursive: true, force: true }))
+  const path = join(dir, 'app.sqlite')
+  const old = open(path)
+  migrate(old, migrations.slice(0, 1))
+  await sqlStore(old).add(bank())
+  old.close()
+
+  const upgraded = open(path)
+  expect(() => migrate(upgraded, [{
+    toVersion: 2, statements: [...migrations[1]!.statements, 'INVALID SQL'],
+  }])).toThrow()
+  expect(upgraded.prepare('PRAGMA user_version').get()!.user_version).toBe(1)
+  expect(upgraded.prepare("SELECT name FROM sqlite_master WHERE name='learning_resume'").get()).toBeUndefined()
+  migrate(upgraded)
+  const db = createDatabase(async () => sqlStore(upgraded))
+  expect(await db.getItem('银行')).toEqual(bank())
+  await db.writeSession(progress())
+  upgraded.close()
+
+  const next = open(path)
+  expect(next.prepare('PRAGMA user_version').get()!.user_version).toBe(schemaVersion)
+  const resumed = createDatabase(async () => sqlStore(next))
+  expect(await resumed.readSession()).toEqual(progress())
+  next.exec("UPDATE learning_resume SET snapshot_json='bad json'")
+  expect(await resumed.readSession()).toBeNull()
+  await resumed.writeSession(null)
+  expect(next.prepare('SELECT revision FROM learning_resume').get()!.revision).toBe(2)
+  expect(await resumed.getItem('银行')).toEqual(bank())
+})

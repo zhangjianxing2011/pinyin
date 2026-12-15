@@ -1,0 +1,37 @@
+{
+ "name": "ziji-literacy",
+ "private": true,
+ "version": "0.4.0",
+ "type": "module",
+ "scripts": {
+  "predev": "node tools/prepare-content.mjs && node tools/notices.mjs",
+  "dev": "vite",
+  "prebuild": "node tools/prepare-content.mjs && node tools/notices.mjs",
+  "build": "vue-tsc --noEmit && vite build",
+  "test": "vitest run",
+  "android": "npm run build && cap sync android",
+  "e2e": "node tests/e2e/phone.mjs",
+  "pretest": "node tools/prepare-content.mjs"
+ },
+ "dependencies": {
+  "@capacitor-community/sqlite": "8.1.1",
+  "@capacitor/android": "8.7.1",
+  "@capacitor/app": "8.1.2",
+  "@capacitor/core": "8.7.1",
+  "hanzi-writer": "3.7.3",
+  "pinyin-pro": "3.29.5",
+  "vue": "3.5.47",
+  "vue-router": "5.7.1"
+ },
+ "devDependencies": {
+  "@capacitor/cli": "8.7.1",
+  "@types/node": "^22.19.0",
+  "@vitejs/plugin-vue": "6.1.1",
+  "hanzi-writer-data": "2.0.1",
+  "playwright": "1.66.0",
+  "typescript": "5.9.3",
+  "vite": "8.4.2",
+  "vitest": "5.1.2",
+  "vue-tsc": "^3.2.0"
+ }
+}
