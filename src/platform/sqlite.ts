@@ -8,6 +8,8 @@ export const kindOf = (text: string) => Array.from(text).length === 1 ? 'char' :
 
 export interface StorageBackend {
   get(text: string): Promise<SavedItem | null>
+  all(): Promise<SavedItem[]>
+  merge(items: SavedItem[]): Promise<number>
   add(item: SavedItem): Promise<'added' | 'exists'>
   update(item: SavedItem): Promise<void>
   remove(text: string): Promise<void>
@@ -23,6 +25,20 @@ type Row = Record<string, unknown>
 export interface SqlDriver {
   query(sql: string, params: Value[]): Promise<{ values?: Row[] }>
   run(sql: string, params: Value[]): Promise<{ changes?: { changes?: number } }>
+  executeSet(set: {statement: string, values: Value[]}[], transaction: boolean): Promise<{changes?: {changes?: number}}>
+}
+
+function insert(items: SavedItem[]) {
+  const placeholders = items.map(() => '(?,?,?,?,?,?,?,?)').join(',')
+  return {
+    statement: `INSERT INTO mistakes
+      (text_key,kind,reading_json,source_word,source_index,created_ms,updated_ms,data_version)
+      VALUES ${placeholders} ON CONFLICT(text_key) DO NOTHING`,
+    values: items.flatMap(item => [
+      item.text, kindOf(item.text), JSON.stringify(item.readings), item.sourceWord,
+      item.sourceIndex, item.createdMs, item.updatedMs, '2',
+    ]),
+  }
 }
 
 function decodeItem(row: Row): SavedItem {
@@ -58,14 +74,31 @@ export function createSqlBackend(db: SqlDriver): StorageBackend {
   }
   return {
     get,
+    async all() {
+      // Limit each native bridge response, holding the database queue for all pages.
+      const items: SavedItem[] = []
+      const batch = 500
+      while (true) {
+        const page = await rows('SELECT * FROM mistakes ORDER BY created_ms DESC,text_key ASC LIMIT ? OFFSET ?',
+          [batch, items.length])
+        items.push(...page.map(decodeItem))
+        if (page.length < batch) return items
+      }
+    },
+    async merge(items) {
+      if (items.length === 0) return 0
+      // 800 bindings per statement fits SQLite's older 999-variable limit.
+      // Capacitor wraps the entire set in a single native transaction.
+      const set = []
+      for (let i = 0; i < items.length; i += 100) set.push(insert(items.slice(i, i + 100)))
+      const n = (await db.executeSet(set, true)).changes?.changes
+      if (n == null || !Number.isSafeInteger(n) || n < 0 || n > items.length)
+        throw new Error('未能确认导入结果')
+      return n
+    },
     async add(item) {
-      const n = await run(
-        `INSERT INTO mistakes
-         (text_key,kind,reading_json,source_word,source_index,created_ms,updated_ms,data_version)
-         VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(text_key) DO NOTHING`,
-        [item.text, kindOf(item.text), JSON.stringify(item.readings), item.sourceWord,
-          item.sourceIndex, item.createdMs, item.updatedMs, '2'],
-      )
+      const {statement, values} = insert([item])
+      const n = await run(statement, values)
       if (n === 1) return 'added'
       if (n === 0 && await get(item.text)) return 'exists'
       throw new Error('未能确认收录结果，请刷新错字集')

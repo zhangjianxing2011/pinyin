@@ -1,7 +1,7 @@
 {
  "name": "ziji-literacy",
  "private": true,
- "version": "0.5.1",
+ "version": "0.5.2",
  "type": "module",
  "scripts": {
   "predev": "node tools/prepare-content.mjs && node tools/notices.mjs",

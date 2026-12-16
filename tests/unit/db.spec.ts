@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { SavedItem, Session } from '../../src/domain/contracts'
 import { browserStore, createDatabase } from '../../src/platform/db'
 import { migrations, schemaVersion } from '../../src/platform/migrations'
-import { createSqlBackend } from '../../src/platform/sqlite'
+import { sqlStore } from './sqlDriver'
+import { maxBookBytes, parseBook, serializeBook } from '../../src/domain/bookBackup'
 
 const cleanup: (() => void)[] = []
 afterEach(() => { while (cleanup.length) cleanup.pop()!() })
@@ -32,16 +33,6 @@ function migrate(db: DatabaseSync, steps = migrations) {
       throw e
     }
   }
-}
-
-function sqlStore(db: DatabaseSync) {
-  return createSqlBackend({
-    async query(sql, params) { return { values: db.prepare(sql).all(...params) } },
-    async run(sql, params) {
-      const result = db.prepare(sql).run(...params)
-      return { changes: { changes: Number(result.changes) } }
-    },
-  })
 }
 
 function memoryStorage() {
@@ -98,6 +89,50 @@ for (const backend of ['SQLite', 'browser']) {
   }
 
   describe(backend, () => {
+    it('跨页备份全部字词，合并保留本机读音、来源和时间，并对文件内重复项去重', async () => {
+      const db = fresh()
+      const from = {...bank(), text: '行', readings: ['háng'], sourceWord: '银行', sourceIndex: 1}
+      const items = Array.from({length: 502}, (_,i) => ({
+        ...bank(), text: String.fromCodePoint(0x4e00+i), readings:[null], createdMs: i,
+      }))
+      const file = serializeBook([bank(), from, ...items, {...from, readings:['xíng']}])
+      const local = {...bank(), readings:['yín','xíng'], updatedMs: 1739000012346}
+      await db.addItem(local)
+      await db.writeSession(progress())
+      await db.writeInk('draft')
+      expect(await db.importBook('\uFEFF'+file.json)).toEqual({added:503, skipped:2})
+      expect(await db.getItem('银行')).toEqual(local)
+      expect(await db.getItem('行')).toEqual(from)
+      expect(await db.readSession()).toEqual(progress())
+      expect(await db.readInk()).toBe('draft')
+      const backup = await db.exportBook()
+      expect(backup.count).toBe(504)
+      expect(parseBook(backup.json)).toContainEqual(items[0])
+      expect(await db.importBook(backup.json)).toEqual({added:0, skipped:504})
+      const other = fresh()
+      expect(await other.importBook(backup.json)).toEqual({added:504, skipped:0})
+      expect(await other.exportBook()).toEqual(backup)
+    })
+
+    it('导入前校验整个文件，拒绝错位的拼音、时间、来源以及未知文件格式', async () => {
+      const db = fresh()
+      const empty = await db.exportBook()
+      expect(empty.count).toBe(0)
+      expect(await db.importBook(empty.json)).toEqual({added:0, skipped:0})
+      const base = JSON.parse(empty.json)
+      for (const patch of [
+        {text:'字 词'}, {text:'a1'}, {text:'字'.repeat(21)}, {readings:['zì']}, {readings:['yín',42]},
+        {readings:['','háng']}, {readings:['<script>','xíng']}, {createdMs:-1}, {updatedMs:1.2},
+        {sourceWord:'银行',sourceIndex:0}, {sourceIndex:1}, {sourceWord:'银行'},
+      ]) {
+        const file = JSON.stringify({...base, items:[bank(), {...bank(), ...patch}]})
+        await expect(db.importBook(file)).rejects.toThrow('第 2 条')
+      }
+      for (const file of ['{', 'null', '[]', '{}', JSON.stringify({...base,version:2})])
+        await expect(db.importBook(file)).rejects.toThrow()
+      expect(await db.exportBook()).toEqual(empty)
+    })
+
     it('serializes 20 concurrent saves and preserves original timestamps on duplicates', async () => {
       const db = fresh()
       const result = await Promise.all(Array.from({ length: 20 }, (_, i) =>
@@ -160,6 +195,29 @@ for (const backend of ['SQLite', 'browser']) {
     })
   })
 }
+
+it('第二批写入失败时原子回滚，重复导入可以恢复', async () => {
+  const sql = open()
+  migrate(sql)
+  const db = createDatabase(async () => sqlStore(sql))
+  await db.addItem(bank())
+  const items = Array.from({length: 101}, (_,i) => ({
+    ...bank(), text: String.fromCodePoint(0x4e00+i), readings:[null],
+  }))
+  const {json} = serializeBook(items)
+  sql.exec(`CREATE TRIGGER stop_import BEFORE INSERT ON mistakes WHEN new.text_key='${items[100].text}'
+    BEGIN SELECT RAISE(ABORT, 'failure'); END`)
+  await expect(db.importBook(json)).rejects.toThrow('无法写入错字集')
+  expect(parseBook((await db.exportBook()).json)).toEqual([bank()])
+  sql.exec('DROP TRIGGER stop_import')
+  expect(await db.importBook(json)).toEqual({added:101, skipped:0})
+})
+
+it('备份上限按 UTF-8 字节计算，拒绝超大导入或导出', () => {
+  expect(() => parseBook('字'.repeat(Math.ceil(maxBookBytes/3)))).toThrow('8 MB')
+  const wide = {...bank(), text:'银'.repeat(20), readings:Array(20).fill('yín')}
+  expect(() => serializeBook(Array(30000).fill(wide))).toThrow('8 MB')
+})
 
 it('shares initialization, retries after failure and does not poison later writes', async () => {
   let opens = 0

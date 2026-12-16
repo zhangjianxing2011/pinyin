@@ -6,7 +6,7 @@
 
 <p align="center">
   离线查字词、学笔顺、练写汉字、打印练习纸。<br>
-  <strong>Android 13 及以上</strong> · v0.5.1 · 无需注册
+  <strong>Android 13 及以上</strong> · v0.5.2 · 无需注册
 </p>
 
 <p align="center">
@@ -14,7 +14,12 @@
   <a href="https://github.com/zhangjianxing2011/pinying/actions/workflows/android-apk.yml">查看构建</a>
 </p>
 
-在发布页的 Assets 中选择 `pinying-v版本号.apk`。体验版使用临时测试签名，不同构建可能无法覆盖安装。卸载前请注意，本机学习记录会随应用一起删除。
+在发布页的 Assets 中选择 `pinying-v版本号.apk`。从 v0.5.2 起，两个安装包都使用固定签名。更新时请继续选择原来安装的那一版。
+
+- **标准版**适合首次安装，也支持从使用原本地测试签名的版本直接升级。
+- **独立版**文件名以 `-parallel.apk` 结尾。旧版若提示签名冲突，请先保留旧应用，安装独立版即可共存。两个应用的记录彼此独立。
+
+GitHub 早期版本使用临时签名，无法直接覆盖升级，也没有 JSON 导出功能。请保留原应用查看记录，或从原错字集打印 PDF 留存。卸载会清除原数据。
 
 ## 查字与练习
 
@@ -64,7 +69,7 @@
 | 只印拼音 | 印拼音 | 留空，看拼音写字 |
 | 拼音和汉字 | 印拼音 | 印对应汉字 |
 
-**本机存储**　错字集和学习进度只保存在本机。卸载应用或清除数据会丢失记录，练习纸 PDF 无法用来恢复错字集。
+**备份与恢复**　在「错字集 → 备份」中选择「导出全部」，把 JSON 文件保存到可信位置。文件包含全部字词、读音、来源和收录时间，不受当前筛选影响。换手机后选择「导入备份」，核对条数再确认。重复字词保留本机读音。文件未加密，最大 8 MiB，不含学习进度、设置或练字笔迹。练习纸 PDF 无法导入。
 
 ## 本地运行
 
@@ -91,18 +96,18 @@ Set-Location android
 .\gradlew.bat :app:assembleDebug
 ```
 
-调试包生成在 `android/app/build/outputs/apk/debug/app-debug.apk`。调试包和体验包使用测试签名，仅供开发和试用。
+调试包生成在 `android/app/build/outputs/apk/debug/app-debug.apk`。请在测试设备上使用，调试包不能覆盖已安装的正式签名版。
 
 ### 通过标签自动打包
 
-推送形如 `v0.4.0` 的版本标签后，[GitHub Actions](.github/workflows/android-apk.yml) 会检查版本、运行测试、构建体验版并验证签名。通过后，APK 和 SHA-256 校验文件会出现在 [Releases](https://github.com/zhangjianxing2011/pinying/releases) 中。普通分支提交不会触发发布。
+推送版本标签后，[GitHub Actions](.github/workflows/android-apk.yml) 会核对版本、运行测试及全量注音检查、构建两个版本，并在独立任务中签名及校验证书。成功后，两个 APK 和各自的 SHA-256 校验文件会出现在 [Releases](https://github.com/zhangjianxing2011/pinying/releases) 中。普通分支提交不会触发发布。
 
-下一版发布前，同步更新 `package.json`、`package-lock.json` 和 `android/app/build.gradle` 中的版本号，递增 `versionCode`，再提交变更。以准备发布 0.5.1 版为例，执行以下命令。
+下一版发布前，同步更新 `package.json`、`package-lock.json` 和 `android/app/build.gradle` 中的版本号，递增 `versionCode`，再提交变更。以准备发布 0.5.2 版为例，执行以下命令。
 
 ```sh
 git push origin main
-git tag -a v0.5.1 -m "字记 0.5.1"
-git push origin v0.5.1
+git tag -a v0.5.2 -m "字记 0.5.2"
+git push origin v0.5.2
 ```
 
 [开发指南](docs/development.md) 收录了测试命令、模拟器验证、签名与打包、词库维护和版本记录。

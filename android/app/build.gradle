@@ -7,8 +7,8 @@ android {
         applicationId "app.ziji.literacy"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10
-        versionName "0.5.1"
+        versionCode 11
+        versionName "0.5.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -17,10 +17,10 @@ android {
         }
     }
     buildTypes {
-        preview {
+        // Both variants are signed after assembly by tools/sign-apk.py.
+        parallel {
             initWith release
-            // Locally installable tester build. Do not upload to an app store.
-            signingConfig signingConfigs.debug
+            applicationIdSuffix ".parallel"
             debuggable false
             matchingFallbacks = ['release']
         }

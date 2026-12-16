@@ -4,6 +4,7 @@ import {listItems,removeItem,addItem,getItem} from '../platform/db'
 import {settings as s,notify,selectedItem} from '../application/study'
 import type {SavedItem} from '../domain/contracts'
 import Icon from '../components/Icon.vue'
+import BookBackup from '../components/BookBackup.vue'
 import {openCard,router} from '../router'
 const filters=[['all','全部'],['char','单字'],['phrase','词组']] as const
 const total=ref(0),items=ref<SavedItem[]>([]),loading=ref(true),error=ref(false)
@@ -73,7 +74,10 @@ async function remove(item:SavedItem){
  </header>
  <div class="lookup mini"><Icon name="search"/><input aria-label="在错字集中搜索" placeholder="在错字集中搜索" v-model="s.search" type="search"/><button v-if="s.search" aria-label="清空" class="icon" @click="s.search=''"><Icon name="close"/></button></div>
  <div class="row spread" v-if="s.exact"><span class="smalltext">当前仅显示已收录的这一项</span><button class="link" @click="s.exact='';s.search=''">查看全部</button></div>
- <div class="filters"><button v-for="[key,name] in filters" :key="key" :aria-pressed="s.filter===key" @click="s.exact && (s.search='');s.exact='';s.filter=key" >{{name}}</button></div>
+ <div class="row spread tools">
+  <div class="filters"><button v-for="[key,name] in filters" :key="key" :aria-pressed="s.filter===key" @click="s.exact && (s.search='');s.exact='';s.filter=key" >{{name}}</button></div>
+  <BookBackup/>
+ </div>
  <button v-if="error" class="warning" @click="refresh()">暂时无法读取，点击重试</button>
  <div v-else-if="!items.length&&!loading" class="blank">
   <span class="token"><Icon name="book" :size="39"/></span><h2>{{s.search||s.filter!=='all'?'没有找到匹配的字词':'还没有收录字词'}}</h2>
@@ -94,5 +98,8 @@ async function remove(item:SavedItem){
 <style scoped>
 .print-link{background:var(--wash);border-radius:22px;padding:0 12px}
 .actions{flex:none;gap:5px}
+.tools{flex-wrap:wrap;margin:14px 0;gap:4px}
+.tools .filters{margin:0}
+@media(max-width:365px){.tools .filters button{padding-inline:12px}}
 @media(max-width:365px){.print-link{padding:0 8px}.bar{flex-wrap:wrap}.bar h1{font-size:21px}.bar .row{gap:4px}}
 </style>

@@ -37,23 +37,48 @@ jobs:
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
-      - name: Build and verify preview APK
+      - name: Build unsigned Android packages
+        run: ./android/gradlew -p android --no-daemon :app:assembleRelease :app:assembleParallel
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-packages
+          path: |
+            android/app/build/outputs/apk/release/app-release-unsigned.apk
+            android/app/build/outputs/apk/parallel/app-parallel-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: unsigned-packages
+          path: unsigned
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'build-tools;36.0.0'
+      - name: Sign and verify pinned release certificate
+        env:
+          ZIJI_KEYSTORE_BASE64: ${{ secrets.ZIJI_KEYSTORE_BASE64 }}
+          ZIJI_STORE_PASSWORD: ${{ secrets.ZIJI_STORE_PASSWORD }}
         run: |
-          ./android/gradlew -p android --no-daemon :app:assemblePreview
-          apk="pinying-$GITHUB_REF_NAME.apk"
-          cp android/app/build/outputs/apk/preview/app-preview.apk "$apk"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
-          sha256sum "$apk" > "$apk.sha256"
+          python3 tools/sign-apk.py "$ANDROID_HOME/build-tools/36.0.0" unsigned signed
       - uses: actions/upload-artifact@v7
         with:
           name: android-apk
           path: |
-            pinying-*.apk
-            pinying-*.apk.sha256
+            signed/pinying-*.apk
+            signed/pinying-*.apk.sha256
           if-no-files-found: error
 
   release:
-    needs: build
+    needs: sign
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -67,8 +92,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           apk="pinying-$GITHUB_REF_NAME.apk"
-          sha256sum -c "$apk.sha256"
-          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" \
+          parallel="pinying-$GITHUB_REF_NAME-parallel.apk"
+          sha256sum -c "$apk.sha256" "$parallel.sha256"
+          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" "$parallel" "$parallel.sha256" \
             --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "字记 $GITHUB_REF_NAME" \
-            --notes "适用于 Android 13 及以上。下载 APK 安装。体验版使用临时测试签名，可能无法覆盖安装旧版。卸载会清除本机学习记录。"
+            --notes "适用于 Android 13 及以上。首次安装请选择 $apk。升级请保持版本类型一致。若旧版提示签名冲突，请保留旧版并安装独立版 $parallel。两版数据独立，可在支持备份的版本中通过「错字集 → 备份」转移字词和读音。卸载会清除本机数据。"

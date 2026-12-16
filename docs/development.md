@@ -2,7 +2,7 @@
 
 [返回项目首页](../README.md) · [词库来源与许可](../public/lexicon/NOTICE.txt) · [第三方组件](../public/notices/THIRD_PARTY.txt)
 
-Android 13 或更高版本的手机应用，包名 app.ziji.literacy。支持离线查 1 至 20 个汉字、逐字注音和读音选择、四线三格与田字格笔顺、单笔回看、错字集以及上次学习进度。界面只在本机运行。预览版使用测试签名，请勿用它发布商店。
+Android 13 或更高版本的手机应用，标准版包名 app.ziji.literacy，独立版包名 app.ziji.literacy.parallel。支持离线查 1 至 20 个汉字、逐字注音和读音选择、四线三格与田字格笔顺、单笔回看、错字集以及上次学习进度。
 
 ## 工程环境
 
@@ -20,19 +20,22 @@ npm run e2e
 node tests/e2e/reference.mjs
 node tests/e2e/print.mjs
 node tests/e2e/writing.mjs
+node tests/e2e/backup.mjs
 node tests/e2e/workers.mjs
 Set-Location android
-.\gradlew.bat :app:assembleDebug :app:assemblePreview :app:bundleRelease
+.\gradlew.bat :app:assembleDebug :app:assembleRelease :app:assembleParallel
 ~~~
 
 npm run android 依次检查 9,574 个单字文件、分组复制离线字形、生成索引和许可、执行 TypeScript 检查及 Vite 构建，再同步到 Android。如果已经用 `SHELL_EXE` 指定本地 Chromium 可执行文件，可以跳过安装浏览器的步骤。npm run dev 启动网页预览，网页预览的本地存储与 Android 原生数据库分离。
 
 ## 安装与签名
 
-- 用 Android Studio 打开 `android/` 目录下的 Gradle 工程。app/build/outputs/apk/preview/app-preview.apk 为体验包，启用了本机 Android 调试签名，关闭应用调试开关。
+- 从 0.5.2（版本号 11）起，release 和 parallel 构建均输出未签名 APK。发布流程使用专用证书签名。GitHub Actions 在单独的签名任务中读取仓库 Secrets `ZIJI_KEYSTORE_BASE64`（PKCS12 文件的单行 Base64）与 `ZIJI_STORE_PASSWORD`。缺失或证书不匹配时停止发布。密钥别名为 `ziji`，签名指纹固定在 `tools/sign-apk.py`。
+- 本机执行上述构建后，回到项目根目录，设置环境变量 `ZIJI_STORE_FILE` 指向仓库外的密钥文件，并通过安全存储提供 `ZIJI_STORE_PASSWORD`。使用 Python 3.10 或以上执行 `python tools/sign-apk.py "$env:ANDROID_HOME\build-tools\36.0.0" android/app/build/outputs/apk dist-signed`。构建工具路径按本机实际版本调整。保留密钥和密码的独立安全备份，GitHub Secrets 无法读回。
+- `android/app/ziji.lineage` 只含公开证书和签名轮换证明。Android 13 及以上通过 APK 签名方案 v3 识别旧本地证书，允许保留安装数据和应用自定义权限，不允许旧密钥回滚。旧 GitHub 临时签名不在这条证书链上，发生冲突时使用独立版共存。以后需要持续保留这份轮换证明，避免还在旧版的用户失去升级路径。
 - app/build/outputs/apk/debug/app-debug.apk 为开发调试包。自动化测试通过调试包的 WebView 进行。
 - app/build/outputs/bundle/release/app-release.aab 为未签名的上架候选包，不能直接安装。上线前需确定应用名称和最终包名，使用自己的长期密钥签名，增加版本号，并复核隐私、外部授权和目标渠道要求。源码不含任何私钥或签名口令。
-- 相同包名的覆盖安装要求签名一致。若正式版更换签名，现有体验版可能无法原地升级。练习纸 PDF 不能用来恢复错字集。当前没有云同步或数据备份功能，卸载或清除数据会丢失本机学习记录。
+- 备份为 UTF-8 JSON，格式标识为 `ziji.mistakes`，版本为 1，文件上限为 8 MiB。通过 Android 系统选择器读写，不申请额外存储权限。导入前校验全部条目，按字词去重，以一个事务合并到 SQLite。只导入错字集，不涉及进度与设置。恢复前保留原应用和原备份。
 
 ## 结构与维护
 

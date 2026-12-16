@@ -4,6 +4,12 @@ dist/
 .env*
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.dpapi
+*.apk
+*.idsig
+dist-signed/
 *.log
 public/hanzi/
 src/content/glyphIndex.json

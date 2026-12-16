@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import type { SavedItem, Session } from '../domain/contracts'
+import { parseBook, serializeBook } from '../domain/bookBackup'
 import { decodeSession, encodeSession, keyFor, validReadings, upgradeReadings } from './checkpoint'
 import { kindOf, openSQLite, pageSize, type Kind, type StorageBackend } from './sqlite'
 
@@ -28,6 +29,20 @@ export function browserStore(storage: Pick<Storage, 'getItem' | 'setItem' | 'rem
   }
   return {
     async get(text) { return read().find(i => i.text === text) ?? null },
+    async all() { return read().sort(compare) },
+    async merge(incoming) {
+      const items = read()
+      const keys = new Set(items.map(item => item.text))
+      const before = items.length
+      for (const item of incoming) {
+        if (keys.has(item.text)) continue
+        keys.add(item.text)
+        items.push(item)
+      }
+      // One atomic localStorage write, even for multiple pages.
+      if (items.length > before) write(items)
+      return items.length - before
+    },
     async add(item) {
       const items = read()
       if (items.some(i => i.text === item.text)) return 'exists'
@@ -90,6 +105,19 @@ export function createDatabase(open: () => Promise<StorageBackend>) {
 
   return {
     async initDB() { await connect() },
+    async exportBook() {
+      const items = await enqueue(db => db.all()).catch(() => {
+        throw new Error('无法读取错字集，请重试')
+      })
+      return serializeBook(items)
+    },
+    async importBook(json: string) {
+      const items = parseBook(json)
+      const added = await enqueue(db => db.merge(items)).catch(() => {
+        throw new Error('无法写入错字集，请检查存储空间后重试')
+      })
+      return {added, skipped: items.length - added}
+    },
     async getItem(text: string) {
       return enqueue(db => db.get(keyFor(text)))
     },
@@ -122,7 +150,7 @@ export function createDatabase(open: () => Promise<StorageBackend>) {
 }
 
 export const {
-  initDB, getItem, addItem, updateItem, removeItem, listItems, readInk, writeInk, readSession, writeSession, sessionEpoch,
+  initDB, exportBook, importBook, getItem, addItem, updateItem, removeItem, listItems, readInk, writeInk, readSession, writeSession, sessionEpoch,
 } = createDatabase(async () => Capacitor.isNativePlatform() ? openSQLite() : browserStore(localStorage))
 
 export type BookFilter = { filter: Kind; search: string; exact: string }

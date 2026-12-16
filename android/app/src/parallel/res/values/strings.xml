@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">字记（独立版）</string>
+    <string name="title_activity_main">字记（独立版）</string>
+    <string name="package_name">app.ziji.literacy.parallel</string>
+    <string name="custom_url_scheme">app.ziji.literacy.parallel</string>
+</resources>

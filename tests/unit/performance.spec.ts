@@ -8,7 +8,8 @@ import { expect, test } from 'vitest'
 import type { SavedItem } from '../../src/domain/contracts'
 import { createDatabase } from '../../src/platform/db'
 import { migrations } from '../../src/platform/migrations'
-import { createSqlBackend, pageSize } from '../../src/platform/sqlite'
+import { pageSize } from '../../src/platform/sqlite'
+import { sqlStore } from './sqlDriver'
 
 // This measures the app queue, SQL, result decoding and duplicate confirmation
 // on a host SQLite file. It excludes Capacitor, Android storage and UI rendering.
@@ -33,14 +34,7 @@ test('10,000 SQLite records: substring first page and duplicate save', async () 
   const sql = new DatabaseSync(filename)
   try {
     for (const step of migrations) for (const statement of step.statements) sql.exec(statement)
-    const db = createDatabase(async () => createSqlBackend({
-      async query(statement, params) {
-        return { values: sql.prepare(statement).all(...params) }
-      },
-      async run(statement, params) {
-        return { changes: { changes: Number(sql.prepare(statement).run(...params).changes) } }
-      },
-    }))
+    const db = createDatabase(async () => sqlStore(sql))
     await db.initDB()
     sql.exec('BEGIN')
     for (let i = 0; i < 10_000; i++) {
