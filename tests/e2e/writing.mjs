@@ -166,6 +166,38 @@ try {
   assert.deepEqual(errors, [])
   console.log('PASS third retry demo, near pass, phrase, back/resume, disabled retention')
   console.log('PASS writing from filtered mistake list, sequential practice, 320px width and offline requests')
+
+  // An older version accepted a diagonal in place of the bottom 横 of 狗.
+  const dog = await medians('狗')
+  const diagonal = [[512,668],[542,625],[577,581],[612,566]]
+  const prefix = dog.slice(0,7).map(line => line.map(([x,y]) =>
+    [Math.round(60 + x * 880/1024), Math.round(60 + (900-y) * 880/1024)]))
+  await page.evaluate(strokes => {
+    localStorage.setItem('resume','on')
+    localStorage.setItem('ziji.writing.v1', JSON.stringify({
+      text:'狗', readings:['gǒu'], index:0, book:null, tracing:false,
+      strokes, errors:0, misses:0, readingVersion:2
+    }))
+  }, [...prefix, diagonal])
+  await page.reload()
+  await page.getByTestId('resume-writing').click()
+  async function expectUnfinishedDog() {
+    await count(7,8)
+    assert.equal(await control('score').isVisible(), false)
+    assert.equal(await control('next').isVisible(), false)
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ziji.writing.v1')).strokes), prefix)
+  }
+  await expectUnfinishedDog()
+  await draw(diagonal.map(([x,y]) => [(x-60)*1024/880, 900-(y-60)*1024/880]), 'touch')
+  await control('feedback').and(page.locator('[data-level="wrong"]')).waitFor()
+  await board.and(page.locator('[aria-disabled="false"]')).waitFor()
+  await expectUnfinishedDog()
+  await draw(dog[7], 'touch')
+  await count(8,8)
+  await control('score').waitFor()
+  await control('next').waitFor()
+  assert.deepEqual(errors, [])
+  console.log('PASS 狗 resumes seven valid strokes, rejects a diagonal retry and completes after a correct 横')
 } finally {
   await browser.close()
   await server.close()

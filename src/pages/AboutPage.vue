@@ -17,7 +17,7 @@ async function license(title:string,file:string){
 <template>
  <header class="bar detail"><button class="icon" aria-label="返回" @click="back"><Icon name="back"/></button><b>设置与关于</b><span class="icon"></span></header>
  <div class="about">
-  <img src="/mark.png" width="74" alt=""><h1>字记</h1><p>离线字词练习 · 0.5.2</p>
+  <img src="/mark.png" width="74" alt=""><h1>字记</h1><p>离线字词练习 · 0.5.3</p>
  </div>
  <section class="settings">
   <label>显示拼音拼读与书写<input data-testid="toggle-pinyin" type="checkbox" :checked="settings.showPinyin" @change="setPinyin(($event.target as HTMLInputElement).checked)"></label>

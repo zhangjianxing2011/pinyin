@@ -83,7 +83,7 @@ function undo() {
 }
 function mark(points: Point[]) {
   if (done.value || rejected.value || loading.value) return
-  const result = judgeStroke(points, medians.value, strokes.value.length)
+  const result = judgeStroke(points, medians.value, strokes.value.length, strokes.value)
   feedback.value = result
   if (result.level === 'wrong') {
     rejected.value = points
@@ -131,15 +131,23 @@ function loadGlyph(draft?: WritingDraft) {
       glyph.value = data.data
       loading.value = false
       if (draft && data.data && draft.strokes.length <= medians.value.length) {
-        const scores = draft.strokes.map((points,i) => judgeStroke(points,medians.value,i))
-        if (scores.every(s => s.level !== 'wrong')) {
-          strokes.value = draft.strokes
-          results.value = scores
-          errors.value = draft.errors
-          misses.value = draft.misses
-          hint.value = draft.misses >= 2
-          feedback.value = scores.at(-1)
+        // Replay in the same order as live input. Keep the valid prefix of
+        // older drafts without charging an extra retry after an upgrade.
+        const accepted: Point[][] = [], scores: Verdict[] = []
+        for (const points of draft.strokes) {
+          const result = judgeStroke(points, medians.value, accepted.length, accepted)
+          feedback.value = result
+          if (result.level === 'wrong') break
+          accepted.push(points)
+          scores.push(result)
         }
+        const corrected = accepted.length < draft.strokes.length
+        strokes.value = accepted
+        results.value = scores
+        errors.value = draft.errors
+        misses.value = corrected ? 0 : draft.misses
+        hint.value = corrected || misses.value >= 2
+        if (corrected) persist()
       }
     }
     timer = window.setTimeout(fail, 7000)

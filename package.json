@@ -1,7 +1,7 @@
 {
  "name": "ziji-literacy",
  "private": true,
- "version": "0.5.2",
+ "version": "0.5.3",
  "type": "module",
  "scripts": {
   "predev": "node tools/prepare-content.mjs && node tools/notices.mjs",
@@ -10,6 +10,8 @@
   "build": "vue-tsc --noEmit && vite build",
   "precheck:tones": "node tools/prepare-content.mjs",
   "check:tones": "node tools/check-tones.mjs",
+  "precheck:writing": "node tools/prepare-content.mjs",
+  "check:writing": "node tools/check-writing.mjs",
   "test": "vitest run",
   "android": "npm run build && cap sync android",
   "e2e": "node tests/e2e/phone.mjs",
