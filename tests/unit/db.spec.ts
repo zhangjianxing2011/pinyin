@@ -62,6 +62,30 @@ function progress(): Session {
     hanzi: [2,1], channel: 'hanzi', version: 1 }
 }
 
+it('两种旧版错字集及学习进度只修正旧的自动注音，保留手选读音和汉字进度', async () => {
+  const sql = open()
+  migrate(sql)
+  const storage = memoryStorage()
+  const old = {...bank(), text:'答应', readings:['dā','ying']}
+  storage.setItem('ziji.mistakes.v1', JSON.stringify([old]))
+  const native = sqlStore(sql)
+  await native.add(old)
+  sql.exec("UPDATE mistakes SET data_version='1'")
+  for (const store of [native, browserStore(storage)]) {
+    const db = createDatabase(async()=>store)
+    const corrected = {...old, readings:['dā','yìng']}
+    expect(await db.getItem('答应')).toEqual(corrected)
+    expect((await db.listItems('all','',0)).items).toEqual([corrected])
+    await db.updateItem({...old, readings:['dā','yīng']})
+    expect((await db.getItem('答应'))?.readings).toEqual(['dā','yīng'])
+    const session = {...progress(), text:old.text, readings:old.readings, pinyin:[3,4]}
+    await store.save(JSON.stringify({schemaVersion:1, session}))
+    expect(await db.readSession()).toEqual({...session, readings:corrected.readings, pinyin:[3,0]})
+    await db.writeSession(session)
+    expect(await db.readSession()).toEqual(session)
+  }
+})
+
 for (const backend of ['SQLite', 'browser']) {
   const fresh = () => {
     if (backend === 'browser') {
@@ -214,4 +238,21 @@ it('upgrades a file database, rolls back failed DDL and restarts with the last f
   await resumed.writeSession(null)
   expect(next.prepare('SELECT revision FROM learning_resume').get()!.revision).toBe(2)
   expect(await resumed.getItem('银行')).toEqual(bank())
+})
+
+it('升级 v2 后逐笔保存并独立清除练字进度，保留错字集和学习页进度', async () => {
+  const sql = open()
+  migrate(sql, migrations.slice(0, 2))
+  const db = createDatabase(async () => sqlStore(sql))
+  await db.addItem(bank())
+  await db.writeSession(progress())
+  migrate(sql)
+  expect(await db.readInk()).toBeNull()
+  await Promise.all([db.writeInk('first'), db.writeInk('second')])
+  const reopened = createDatabase(async () => sqlStore(sql))
+  expect(await reopened.readInk()).toBe('second')
+  await reopened.writeInk(null)
+  expect(await reopened.readInk()).toBeNull()
+  expect(await reopened.getItem('银行')).toEqual(bank())
+  expect(await reopened.readSession()).toEqual(progress())
 })

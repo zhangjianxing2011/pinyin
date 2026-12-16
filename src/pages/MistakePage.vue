@@ -38,6 +38,10 @@ onMounted(async()=>{
  if(live&&s.scroll)window.scrollTo(0,s.scroll)
 })
 onBeforeUnmount(()=>{live=false;request++;clearTimeout(delay)})
+function practice(){
+ s.scroll=window.scrollY
+ void router.push('/write')
+}
 function openPrint(){
  s.scroll=window.scrollY
  void router.push('/print')
@@ -63,7 +67,9 @@ async function remove(item:SavedItem){
 </script>
 <template>
  <header class="bar"><div class="row"><h1>错字集</h1><span class="smalltext">{{s.search||s.filter!=='all'?'找到':'共'}} {{total}} 条</span></div>
-  <button class="collect print-link" data-testid="open-print" :disabled="loading||error||!total" @click="openPrint"><Icon name="print" :size="18"/>打印</button>
+  <div class="row actions">
+  <button class="collect print-link" data-testid="book-writing" :disabled="loading||error||!total" @click="practice"><Icon name="pen" :size="17"/>练字</button>
+  <button class="collect print-link" data-testid="open-print" :disabled="loading||error||!total" @click="openPrint"><Icon name="print" :size="18"/>打印</button></div>
  </header>
  <div class="lookup mini"><Icon name="search"/><input aria-label="在错字集中搜索" placeholder="在错字集中搜索" v-model="s.search" type="search"/><button v-if="s.search" aria-label="清空" class="icon" @click="s.search=''"><Icon name="close"/></button></div>
  <div class="row spread" v-if="s.exact"><span class="smalltext">当前仅显示已收录的这一项</span><button class="link" @click="s.exact='';s.search=''">查看全部</button></div>
@@ -86,5 +92,7 @@ async function remove(item:SavedItem){
  </div>
 </template>
 <style scoped>
-.print-link{background:var(--wash);border-radius:22px;padding:0 15px}
+.print-link{background:var(--wash);border-radius:22px;padding:0 12px}
+.actions{flex:none;gap:5px}
+@media(max-width:365px){.print-link{padding:0 8px}.bar{flex-wrap:wrap}.bar h1{font-size:21px}.bar .row{gap:4px}}
 </style>

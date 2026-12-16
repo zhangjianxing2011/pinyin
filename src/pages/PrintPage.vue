@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { settings as book, notify } from '../application/study'
-import { getItem, listItems } from '../platform/db'
+import { matchingItems } from '../platform/db'
 import { printSheets } from '../platform/print'
 import { back } from '../router'
 import type { SavedItem } from '../domain/contracts'
@@ -21,21 +21,8 @@ let live=true
 async function load(){
  loading.value=true
  failed.value=false
- const {filter,search,exact}=book
- const found:SavedItem[]=[]
  try{
-  if(exact && filter==='all' && search===exact){
-   const item=await getItem(exact)
-   if(item)found.push(item)
-  }else{
-   // Include matches beyond the book's currently visible batch.
-   while(live){
-    const batch=await listItems(filter,search,found.length)
-    found.push(...batch.items)
-    if(found.length>=batch.total)break
-    if(!batch.items.length)throw new Error('列表已变化')
-   }
-  }
+  const found=await matchingItems(book,()=>live)
   if(live)items.value=chosen.value=found
  }catch{failed.value=true}
  finally{loading.value=false}

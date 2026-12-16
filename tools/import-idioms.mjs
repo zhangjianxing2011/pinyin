@@ -42,7 +42,9 @@ function reading(key) {
     const a = given[i], b = other?.[i]
     if (r.origin === '一') return 'yī'
     if (r.origin === '不') return 'bù'
-    if (b && (a === b || (b === r.pinyin && /[^a-zü]/.test(b)))) return b
+    // Two upstream dictionaries can share the same unaccented transcription.
+    // Keep a neutral tone only when the engine or a reviewed override supports it.
+    if (b && /[^a-zü]/.test(b) && (a === b || b === r.pinyin)) return b
     if (a === r.pinyin || r.polyphonic.includes(a)) return a
     if (b && r.polyphonic.includes(b)) return b
     return r.isZh ? r.pinyin : a
@@ -59,6 +61,7 @@ for (const [key] of data) {
   if (!gloss || excluded.test(key+gloss)) continue
   const py = reading(key)
   if (py.split(' ').length !== key.length || !/^[a-züāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ ]+$/.test(py)) continue
+  if (py.split(' ').every(s => /^[a-zü]+$/.test(s))) throw Error('成语全词无声调，请核对：'+key)
   pages[key.codePointAt(0)%128].idioms[key] = [py,gloss]
   total++
   if (key.length !== 4 || lessons[key] || !Array.from(key).every(c=>glyphs.has(c))) continue

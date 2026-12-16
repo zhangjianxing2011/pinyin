@@ -90,7 +90,13 @@ function openSaved(text:string){notify('');settings.exact=text;settings.search=t
   <div v-else-if="!current.reading && !s.readingError" class="empty-card">{{s.readingLoading?'正在查找读音…':'暂无读音，仍可收录此字'}}</div>
   <button v-if="s.glyphError" class="warning" @click="retry('hanzi')">{{s.glyphError}}，点击重试</button>
   <div v-else-if="s.glyphLoading" class="empty-card">正在读取笔顺…</div>
-  <HanziPlayer v-else :key="'h'+s.rev" :char="current.hanzi" :data="glyph" :completed="s.hanzi[s.index]" :active="s.active==='hanzi'" :paused="s.paused" v-on="hzEvents"/>
+  <HanziPlayer v-else :key="'h'+s.rev" :char="current.hanzi" :data="glyph" :completed="s.hanzi[s.index]" :active="s.active==='hanzi'" :paused="s.paused" v-on="hzEvents">
+   <button class="write-link" data-testid="open-writing" :disabled="s.readingLoading" @click="router.push('/write')"><Icon name="pen" :size="16"/>练一练</button>
+  </HanziPlayer>
  </div>
  </template>
 </template>
+
+<style scoped>
+.hanzi-player .write-link{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:14px;font-weight:600;min-height:36px;padding:0 10px;background:var(--wash);border:0;border-radius:20px;color:var(--teal)}
+</style>

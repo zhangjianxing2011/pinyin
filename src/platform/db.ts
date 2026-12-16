@@ -1,18 +1,21 @@
 import { Capacitor } from '@capacitor/core'
 import type { SavedItem, Session } from '../domain/contracts'
-import { decodeSession, encodeSession, keyFor, validReadings } from './checkpoint'
+import { decodeSession, encodeSession, keyFor, validReadings, upgradeReadings } from './checkpoint'
 import { kindOf, openSQLite, pageSize, type Kind, type StorageBackend } from './sqlite'
 
 /** Browser preview only. Native database failures must never silently switch stores. */
 export function browserStore(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>): StorageBackend {
   const wordsKey = 'ziji.mistakes.v1'
+  const inkKey = 'ziji.writing.v1'
   const resumeKey = 'ziji.resume.v1'
   const read = (): SavedItem[] => {
     const items = JSON.parse(storage.getItem(wordsKey) ?? '[]')
     if (!Array.isArray(items)) throw new Error('错字集格式不正确')
-    return items
+    return items.map(({readingVersion,...item}: SavedItem & {readingVersion?:number}) =>
+      readingVersion===2 ? item : {...item,readings:upgradeReadings(item.text,item.readings)})
   }
-  const write = (items: SavedItem[]) => storage.setItem(wordsKey, JSON.stringify(items))
+  const write = (items: SavedItem[]) =>
+    storage.setItem(wordsKey, JSON.stringify(items.map(item=>({...item,readingVersion:2}))))
   const compare = (a: SavedItem, b: SavedItem) => {
     if (a.createdMs !== b.createdMs) return b.createdMs - a.createdMs
     // Match SQLite's BINARY (UTF-8) ordering for supplementary characters too.
@@ -43,6 +46,11 @@ export function browserStore(storage: Pick<Storage, 'getItem' | 'setItem' | 'rem
       const items = read().filter(i => (kind === 'all' || kindOf(i.text) === kind) &&
         i.text.includes(query)).sort(compare)
       return { total: items.length, items: items.slice(offset, offset + pageSize) }
+    },
+    async loadInk() { return storage.getItem(inkKey) },
+    async saveInk(snapshot) {
+      if (snapshot === null) storage.removeItem(inkKey)
+      else storage.setItem(inkKey, snapshot)
     },
     async load() { return storage.getItem(resumeKey) },
     async save(snapshot) {
@@ -98,6 +106,8 @@ export function createDatabase(open: () => Promise<StorageBackend>) {
       if (!Number.isSafeInteger(offset) || offset < 0) throw new Error('分页位置无效')
       return enqueue(db => db.list(kind, query.replace(/\s+/gu, ''), offset))
     },
+    readInk() { return enqueue(db => db.loadInk()) },
+    writeInk(snapshot: string|null) { return enqueue(db => db.saveInk(snapshot)) },
     async readSession(): Promise<Session | null> {
       return enqueue(async db => decodeSession(await db.load()))
     },
@@ -112,5 +122,23 @@ export function createDatabase(open: () => Promise<StorageBackend>) {
 }
 
 export const {
-  initDB, getItem, addItem, updateItem, removeItem, listItems, readSession, writeSession, sessionEpoch,
+  initDB, getItem, addItem, updateItem, removeItem, listItems, readInk, writeInk, readSession, writeSession, sessionEpoch,
 } = createDatabase(async () => Capacitor.isNativePlatform() ? openSQLite() : browserStore(localStorage))
+
+export type BookFilter = { filter: Kind; search: string; exact: string }
+
+// The visible list is paginated. Both practice and print need all matching rows.
+export async function matchingItems({filter, search, exact}: BookFilter, live: () => boolean) {
+  if (exact && filter === 'all' && search === exact) {
+    const item = await getItem(exact)
+    return item ? [item] : []
+  }
+  const found: SavedItem[] = []
+  while (live()) {
+    const page = await listItems(filter, search, found.length)
+    found.push(...page.items)
+    if (found.length >= page.total) break
+    if (!page.items.length) throw new Error('列表已变化')
+  }
+  return found
+}

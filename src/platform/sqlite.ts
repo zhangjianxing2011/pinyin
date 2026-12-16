@@ -1,6 +1,6 @@
 import type { SavedItem } from '../domain/contracts'
 import { migrations, schemaVersion } from './migrations'
-import { validReadings } from './checkpoint'
+import { validReadings, upgradeReadings } from './checkpoint'
 
 export type Kind = 'all' | 'char' | 'phrase'
 export const pageSize = 50
@@ -12,6 +12,8 @@ export interface StorageBackend {
   update(item: SavedItem): Promise<void>
   remove(text: string): Promise<void>
   list(kind: Kind, query: string, offset: number): Promise<{ items: SavedItem[], total: number }>
+  loadInk(): Promise<string|null>
+  saveInk(snapshot: string|null): Promise<void>
   load(): Promise<unknown>
   save(snapshot: string | null): Promise<void>
 }
@@ -29,7 +31,8 @@ function decodeItem(row: Row): SavedItem {
   let readings: (string | null)[] = Array(size).fill(null)
   try {
     const parsed = JSON.parse(String(row.reading_json))
-    if (validReadings(parsed, size)) readings = parsed
+    if (validReadings(parsed, size)) readings = row.data_version === '1'
+      ? upgradeReadings(text,parsed) : parsed
   } catch {
     // Keep the original word available if a legacy reading snapshot is malformed.
   }
@@ -61,7 +64,7 @@ export function createSqlBackend(db: SqlDriver): StorageBackend {
          (text_key,kind,reading_json,source_word,source_index,created_ms,updated_ms,data_version)
          VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(text_key) DO NOTHING`,
         [item.text, kindOf(item.text), JSON.stringify(item.readings), item.sourceWord,
-          item.sourceIndex, item.createdMs, item.updatedMs, '1'],
+          item.sourceIndex, item.createdMs, item.updatedMs, '2'],
       )
       if (n === 1) return 'added'
       if (n === 0 && await get(item.text)) return 'exists'
@@ -71,7 +74,7 @@ export function createSqlBackend(db: SqlDriver): StorageBackend {
       const n = await run(
         `UPDATE mistakes SET reading_json=?,source_word=?,source_index=?,updated_ms=?,data_version=?
          WHERE text_key=?`,
-        [JSON.stringify(item.readings), item.sourceWord, item.sourceIndex, item.updatedMs, '1', item.text],
+        [JSON.stringify(item.readings), item.sourceWord, item.sourceIndex, item.updatedMs, '2', item.text],
       )
       if (n !== 1) throw new Error('未能更新读音，请刷新错字集')
     },
@@ -91,6 +94,18 @@ export function createSqlBackend(db: SqlDriver): StorageBackend {
         [...params, pageSize, offset],
       )
       return { total: Number(count?.total ?? 0), items: found.map(decodeItem) }
+    },
+    async loadInk() {
+      const [row] = await rows('SELECT snapshot_json FROM writing_resume WHERE id=1', [])
+      return typeof row?.snapshot_json === 'string' ? row.snapshot_json : null
+    },
+    async saveInk(snapshot) {
+      if (snapshot === null) {
+        await run('DELETE FROM writing_resume WHERE id=1', [])
+      } else {
+        const n = await run('INSERT OR REPLACE INTO writing_resume(id,snapshot_json) VALUES(1,?)', [snapshot])
+        if (n !== 1) throw new Error('未能保存练字进度')
+      }
     },
     async load() {
       const [row] = await rows('SELECT snapshot_json FROM learning_resume WHERE id=1', [])

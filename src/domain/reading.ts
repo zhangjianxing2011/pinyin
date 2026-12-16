@@ -9,6 +9,9 @@ import { normalize } from './normalize'
 
 // This module lives in the reading worker. Never register a user's local choice here.
 const base={...extra,...core}
+const exact: Record<string,string> = dictionary.exact
+const standalone: Record<string,string> = dictionary.standalone
+const supplement: Record<string,string[]> = dictionary.characters
 // New practice words apply only to exact matches, not substrings of other words.
 export const lessons:Record<string,string[]>={...base,...Object.assign({},...Object.values(extended))}
 customPinyin({...dictionary.phrases, ...Object.fromEntries(Object.entries(base).map(([word,[py]])=>[word,py]))})
@@ -29,12 +32,12 @@ for(const [,gloss] of Object.values(lessons)){
 
 export function annotateText(text:string):AnnotatedText{
   const chars=Array.from(text)
-  const syllables=lessons[text]?.[0].split(' ') ?? pinyin(text,{type:'array',toneSandhi:false,nonZh:'spaced'})
+  const syllables=(lessons[text]?.[0] ?? exact[text])?.split(' ') ?? pinyin(text,{type:'array',toneSandhi:false,nonZh:'spaced'})
   const aligned=syllables.length===chars.length
   return {text,syllables:chars.map((char,i)=>{
     if(!/[\p{Unified_Ideograph}〇]/u.test(char))return ''
     const value=correctedGlosses.get(text)?.get(i) ?? (aligned?syllables[i]:pinyin(char,{toneSandhi:false}))
-    return value===char?'':value
+    return !value || value===char ? supplement[char]?.[0] ?? '' : value
   })}
 }
 const annotate = (text: string) => pinyin(text, { type: 'all', toneSandhi: false })
@@ -77,14 +80,15 @@ function recover(chars: string[]): (Row | undefined)[] {
 
 export function readSlots(raw: string, phrasePinyin?: string): Slot[] {
   const { text, chars } = normalize(raw)
-  const confirmed = (lessons[text]?.[0] ?? phrasePinyin)?.split(' ')
+  const confirmed = (lessons[text]?.[0] ?? phrasePinyin ?? exact[text] ?? standalone[text])?.split(' ')
   const result = annotate(text)
   const rows = aligned(chars, result) ? result : recover(chars)
   return chars.map((hanzi, index) => {
     const row = rows[index]
     if (!usable(row, hanzi)) {
-      const reading = confirmed?.[index] ?? null
-      return { index, hanzi, reading, alternatives: reading ? [reading] : [] }
+      const sounds = supplement[hanzi] ?? []
+      const reading = confirmed?.[index] ?? sounds[0] ?? null
+      return { index, hanzi, reading, alternatives: reading ? [...new Set([reading,...sounds])] : [] }
     }
     const reading = confirmed?.[index] ?? row.pinyin.normalize('NFC')
     const alternatives = [...new Set([reading, ...row.polyphonic.filter(Boolean).map(p => p.normalize('NFC'))])]

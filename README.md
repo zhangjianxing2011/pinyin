@@ -5,8 +5,8 @@
 <h1 align="center">字记</h1>
 
 <p align="center">
-  离线查字词、学笔顺、打印错字练习纸。<br>
-  <strong>Android 13 及以上</strong> · v0.4.0 · 无需注册
+  离线查字词、学笔顺、练写汉字、打印练习纸。<br>
+  <strong>Android 13 及以上</strong> · v0.5.1 · 无需注册
 </p>
 
 <p align="center">
@@ -35,6 +35,16 @@
 | **合计** | **45,299** | **7,551** |
 
 练习中的每个词都配有拼音和释义。离线搜索还可查询非四字成语等词条，部分生僻字暂无笔顺。
+
+## 智能练字
+
+在「汉字笔顺」旁点「练一练」，或在错字集筛选字词后点「练字」。手指和触控笔都可以写。描红模式会标出起笔点，也可以切到「自主书写」隐藏轮廓。
+
+[![把横写低时的红色提示、保留橙色笔迹和写完后的评分](docs/screenshots/writing.png)](docs/screenshots/writing.png)
+
+- 抬笔后检查笔顺、方向、位置、长度和笔形。橙色提示可以继续，红色提示需要重写当前笔。连续出错会出现轮廓和动画示范。
+- 写完后自动评分，点「叠加范字」可以对照原笔迹。分数根据每笔与字库轨迹的接近程度和重试次数计算，仅供练习参考。
+- 默认在本机保存最近一次练习的字位和笔迹，可从首页继续。关闭「记录上次学习位置」或清除最近学习记录会同时清除练字进度。
 
 ## 从笔顺到练习纸
 
@@ -87,12 +97,12 @@ Set-Location android
 
 推送形如 `v0.4.0` 的版本标签后，[GitHub Actions](.github/workflows/android-apk.yml) 会检查版本、运行测试、构建体验版并验证签名。通过后，APK 和 SHA-256 校验文件会出现在 [Releases](https://github.com/zhangjianxing2011/pinying/releases) 中。普通分支提交不会触发发布。
 
-下一版发布前，同步更新 `package.json`、`package-lock.json` 和 `android/app/build.gradle` 中的版本号，递增 `versionCode`，再提交变更。以已提交的 0.4.1 版为例，执行以下命令。
+下一版发布前，同步更新 `package.json`、`package-lock.json` 和 `android/app/build.gradle` 中的版本号，递增 `versionCode`，再提交变更。以准备发布 0.5.1 版为例，执行以下命令。
 
 ```sh
 git push origin main
-git tag -a v0.4.1 -m "字记 0.4.1"
-git push origin v0.4.1
+git tag -a v0.5.1 -m "字记 0.5.1"
+git push origin v0.5.1
 ```
 
 [开发指南](docs/development.md) 收录了测试命令、模拟器验证、签名与打包、词库维护和版本记录。

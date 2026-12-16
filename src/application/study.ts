@@ -1,4 +1,5 @@
 import { reactive, shallowRef, ref, markRaw } from 'vue'
+import {restoreWriting,saveWriting} from './writing'
 import {normalize} from '../domain/normalize'
 import type {Slot, Session, SavedItem, Reference} from '../domain/contracts'
 import type {CharacterJson} from 'hanzi-writer'
@@ -34,6 +35,7 @@ export async function boot(){
   settings.showPinyin=localStorage.getItem('showPinyin')!=='off'
   settings.resume=localStorage.getItem('resume')!=='off'
   await initDB()
+  if(settings.resume)await restoreWriting()
   const recent=settings.resume?await readSession():null
   if(!study.text) settings.last=recent
   settings.dbError=false
@@ -48,13 +50,13 @@ export function setPinyin(checked:boolean){
 }
 export async function enableResume(enabled:boolean){
  try{
-  if(!enabled){await writeSession(null);settings.last=null}
+  if(!enabled){await writeSession(null);settings.last=null;await saveWriting(null)}
   localStorage.setItem('resume',enabled?'on':'off')
   settings.resume=enabled
  }catch{notify('设置未保存，请重试')}
 }
 export async function forget(){
- try{await writeSession(null);settings.last=null;notify('已清除上次学习记录')}
+ try{await writeSession(null);settings.last=null;await saveWriting(null);notify('已清除上次学习记录')}
  catch{notify('清除失败，请重试')}
 }
 export function checkpoint(){

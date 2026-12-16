@@ -19,6 +19,7 @@ npx playwright install chromium
 npm run e2e
 node tests/e2e/reference.mjs
 node tests/e2e/print.mjs
+node tests/e2e/writing.mjs
 node tests/e2e/workers.mjs
 Set-Location android
 .\gradlew.bat :app:assembleDebug :app:assemblePreview :app:bundleRelease
@@ -38,7 +39,7 @@ npm run android 依次检查 9,574 个单字文件、分组复制离线字形、
 - src/application/study.ts 管理查询编号、字位版本、播放互斥、旧响应丢弃和快照，src/workers 内的两个独立 Worker 分别解析读音和字形。动画在界面线程执行。
 - src/domain/reading.ts 使用整词注音，src/content/readings.json 是经过确认的整词纠音表。调整读音后补测试并更新数据版本。拼音路径表位于 src/content/pinyinPaths.json。
 - src/components/PinyinPlayer.vue、HanziPlayer.vue 分别定义两种笔顺组件。汉字使用 Hanzi Writer 坐标变换和字形轮廓，按中线裁剪逐笔绘制。重新进入时按最后已完成笔序恢复。轨迹变更时同时修改 study.ts 中 VERSION 的对应部分。
-- src/platform/db.ts 管理原生单例与串行队列，sqlite.ts 定义参数化操作，migrations.ts 负责结构升级。当前 schemaVersion 为 2。新版本应追加迁移步骤，保留已有读音、来源、插入时间和唯一键。
+- src/platform/db.ts 管理原生单例与串行队列，sqlite.ts 定义参数化操作，migrations.ts 负责结构升级。当前 schemaVersion 为 3。新版本应追加迁移步骤，保留已有读音、来源、插入时间和唯一键。
 - tools/prepare-content.mjs 校验并打包字形原始 JSON，tools/notices.mjs 生成开源说明。更新依赖时同时维护校验值及声明。原始 ARPHICPL.TXT 连同资源一并发布，应用内“设置与关于”可查阅。数据文件中的分组仅用于存放原始字节。
 - 若调整源码，先执行 npm run android 再打包。压缩包排除 node_modules、Gradle 缓存、已复制的资源、签名材料和临时构建目录。
 
@@ -107,3 +108,21 @@ node tests/native/interrupt-db.cjs emulator-5578
 - 码谱在原项目 README 中说明汇总数据采用 MIT 许可，同时提示部分上游来源无法确认。详细来源、版本及许可见 public/lexicon/NOTICE.txt，商用前需评估上游权利。筛选与多来源校音不能代替逐条人工审校。
 - 安装依赖后执行 npm test 和 node tools/check-practice.mjs 可核验练习词的释义、拼音及对应关系。node tests/e2e/reference.mjs 检查换组、跳转、重启恢复和释义界面。常规构建直接使用已生成的离线数据，无需下载词源。
 - 如需重新生成成语数据，在 npm test 生成字形索引后，运行 `node tools/import-idioms.mjs <码谱idiom.json> <phrase-pinyin-data的large_pinyin.txt> <jieba的dict.txt>`。源版本见 NOTICE.txt，导入程序检查码谱文件的 SHA-256 值。校订记录在 tools/idiom-fixes.json。重新导入会更新项目的词典分组和练习索引。
+
+### 0.5.0 智能练字
+
+版本号 9。学习页从当前汉字开始练，错字集按筛选结果逐词、逐字练习。没有字形时可跳过。
+
+- `WritingBoard.vue` 使用 Pointer Events 收集手指或触控笔的轨迹，按田字格宽度归一到 1000 个单位。每笔最多保留 512 个点，触摸取消时丢弃未写完的笔。
+- `src/domain/handwriting.ts` 按弧长采样，在格内比较起收笔和整体偏移，再比较方向、长度和形状。评分为通过笔画的平均分，每次重写错误笔画扣 3 分，累计最多扣 20 分。当前没有单独的偏旁比例或整字间架结构评分。
+- SQLite 第 3 版保留原有表，新增 `writing_resume` 存一条练字记录。每次抬笔后按顺序更新。只保存当前字的有效笔迹、所选读音、字位、模式、重试次数及错字集筛选条件。网页预览用独立的本地存储。
+- 浏览器测试见 `tests/e2e/writing.mjs`。在专用 Android 模拟器上可断网练习「十」，先将横画写低，按提示重写。保存第一笔后强制结束应用，重启后点「继续练字」，确认能接着写竖、查看评分和完成练习。
+
+### 0.5.1 拼音与声调
+
+版本号 10。教学显示采用「答应 dā yìng」，保留「清楚 qīng chu」「妈妈 mā ma」等轻声。单字、整词和连续输入的语境可能不同。例如「穿着」单独查询可读 chuān zhuó，而「穿着衣服」里的「着」读轻声。
+
+- `src/content/readings.json` 的 `phrases` 用于连续输入，容易跨词误匹配的读音只放在 `exact`。单查时的优先读音放在 `standalone`，生僻字补音放在 `characters`。课程和成语自带读音，改动时也要核对组词分组、释义和成语导入表。
+- 运行 `npm run check:tones` 可离线检查 128 个分片、课程、拼音引擎的单字和词组、释义及四线三格。运行 `npm run check:tones -- report.tsv` 可导出无调音节和所在原文。发布工作流也执行检查。
+- `tools/unmarked.txt` 记录当前词条及单字候选中的无调位置，例如 `ma 妈·妈`。新增或消失的无调位置会使检查失败。请结合词义核对后再更新，避免把单个漏标音节当作轻声。释义全文的无调位置在导出的表中另行核查。自动检查不能判断所有多音字的语义。部件「龶」缺少可靠的独立读音，允许留空。
+- 对旧错字集、学习进度、练字记录，读取时按 `legacyReadings.json` 比对旧版自动读音，问号代表当时缺音。不同于旧默认值的手选读音予以保留。改音时仅重置相应字位的拼音笔数。新保存的记录使用读音版本 2。

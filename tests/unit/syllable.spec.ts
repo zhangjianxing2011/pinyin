@@ -112,7 +112,11 @@ describe('拼音四线三格', () => {
       expect(part.x + (part.kind === 'tone' ? 26 : glyph.width)).toBeLessThan(grid.viewWidth)
     }
   })
-  test.each(['', 'ê', '？', 'x1', 'màò', '\u0300', 'j\u0301'])('缺失轨迹回退为文本：%s', value => {
+  test.each(['ê','ê̄','ế','ê̌','ề'])('支持欸的特殊韵母 %s', value => {
+    expect(layoutPinyin(value)?.letters).toEqual(['ê'])
+    expect(layoutPinyin(value)?.parts.filter(p=>p.kind==='tone')).toHaveLength(value==='ê'?0:1)
+  })
+  test.each(['', 'ô', '？', 'x1', 'màò', '\u0300', 'j\u0301'])('缺失轨迹回退为文本：%s', value => {
     expect(layoutPinyin(value)).toBeNull()
   })
 })

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import type { SavedItem } from '../../src/domain/contracts'
 import { layoutPinyin, rules } from '../../src/domain/pinyinLayout'
+import { upgradeReadings } from '../../src/platform/checkpoint'
 import { makeSheets, type Command } from '../../src/domain/worksheet'
 
 function item(text: string, ...readings: SavedItem['readings']): SavedItem {
@@ -13,6 +14,14 @@ const strokes = (page: Command[]) => page.filter(c => c.kind === 'path')
 const pathData = (reading: string) => layoutPinyin(reading)!.parts.map(p => p.d)
 const grids = (page: Command[]) => page.filter(c => c.kind === 'line').filter(c => c.y > 25)
 const modes = ['hanzi', 'pinyin', 'both'] as const
+
+test('旧错字集里的答应在两种拼音打印模式下都保留第四声', () => {
+  const answer = item('答应', ...upgradeReadings('答应', ['dā','ying']))
+  for (const mode of ['pinyin','both'] as const) {
+    const [page] = makeSheets([answer],mode)
+    expect(strokes(page).map(c=>c.d)).toEqual([...pathData('dā'),...pathData('yìng')])
+  }
+})
 
 test('空集合不生成空白页', () => {
   expect(makeSheets([], 'both')).toEqual([])
@@ -78,9 +87,9 @@ test('仅拼音与组合版的多音字读音、位置一致，单字与词组�
 })
 
 test('组合版按码点对齐，缺音留空，无轨迹的读音以文字回退', () => {
-  const [page] = makeSheets([item('𠮷银诶', null, 'yín', 'ê')], 'both')
+  const [page] = makeSheets([item('𠮷银诶', null, 'yín', 'ô')], 'both')
   const body = samples(page)
-  expect(body.map(c => [c.text, c.x])).toEqual([['ê', 65], ['𠮷', 25], ['银', 45], ['诶', 65]])
+  expect(body.map(c => [c.text, c.x])).toEqual([['ô', 65], ['𠮷', 25], ['银', 45], ['诶', 65]])
   expect(strokes(page).map(c => c.d)).toEqual(pathData('yín'))
   const stem = strokes(page).find(c => c.d === 'M15 113 V195')!
   expect(stem.x + 15 * stem.scale).toBeCloseTo(45)

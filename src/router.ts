@@ -3,17 +3,25 @@ import Search from './pages/SearchPage.vue'
 import Learn from './pages/LearnPage.vue'
 import Collection from './pages/MistakePage.vue'
 import About from './pages/AboutPage.vue'
-import {study,leave,opening} from './application/study'
+import {study,leave,opening,pause} from './application/study'
 export const router=createRouter({
  history:createWebHashHistory(),
- routes:[{path:'/',component:Search},{path:'/book',component:Collection},{path:'/print',component:()=>import('./pages/PrintPage.vue')},{path:'/learn',component:Learn},{path:'/about',component:About},{path:'/:pathMatch(.*)*',redirect:'/'}],
+ routes:[{path:'/',component:Search},{path:'/book',component:Collection},{path:'/print',component:()=>import('./pages/PrintPage.vue')},{path:'/learn',component:Learn},{path:'/write',component:()=>import('./pages/WritingPage.vue')},{path:'/about',component:About},{path:'/:pathMatch(.*)*',redirect:'/'}],
  scrollBehavior:(_to,_from,saved)=>saved||{top:0}
 })
 router.beforeEach((to,from)=>{
+ if(to.path==='/write')to.meta.source=from.path
  if(to.path==='/learn'&&!study.text)return '/'
- if(from.path==='/learn'&&to.path!=='/learn')leave()
+ if(from.path==='/learn'&&to.path==='/write')pause()
+ else if(study.text && (from.path==='/learn'||from.path==='/write') && to.path!=='/learn' && to.path!=='/write')leave()
 })
 export function back(){
+ if(router.currentRoute.value.path==='/write'){
+  const prev=history.state?.back
+  if(prev==='/'||prev==='/book'||(prev==='/learn'&&study.text))router.back()
+  else void router.replace('/')
+  return
+ }
  if(router.currentRoute.value.path==='/print'){
   if(history.state?.back==='/book')router.back()
   else void router.replace('/book')

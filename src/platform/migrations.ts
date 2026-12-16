@@ -26,6 +26,14 @@ export const migrations = [
       )`,
     ],
   },
+  {
+    toVersion: 3,
+    statements: [
+      `CREATE TABLE IF NOT EXISTS writing_resume (
+        id INTEGER PRIMARY KEY CHECK(id=1), snapshot_json TEXT NOT NULL
+      )`,
+    ],
+  },
 ]
 
 export const schemaVersion = migrations[migrations.length - 1]!.toVersion

@@ -157,7 +157,7 @@ onBeforeUnmount(halt)
   <section class="hanzi-player" data-testid="hanzi-player" aria-label="汉字笔顺">
     <header>
       <h2>汉字笔顺</h2>
-      <small v-if="data">{{ status }}</small>
+      <div class="row"><small v-if="data">{{ status }}</small><slot v-if="data"/></div>
     </header>
     <template v-if="data">
       <div class="study">

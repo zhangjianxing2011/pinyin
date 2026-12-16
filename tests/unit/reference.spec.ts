@@ -5,6 +5,13 @@ import {annotateText,readSlots,lessons} from '../../src/domain/reading'
 import {parseSyllable} from '../../src/domain/syllable'
 
 const lookup=makeLookup(async url=>new Response(await readFile('public'+url,'utf8')))
+test('答应的课程、组词和释义统一标四声，语气助词保留轻声', async()=>{
+ expect(lessons['答应'][0]).toBe('dā yìng')
+ expect((await lookup('应')).examples?.['yìng']).toContainEqual({text:'答应',syllables:['dā','yìng']})
+ expect((await lookup('好的')).meaning?.syllables.slice(-3)).toEqual(['dā','yìng',''])
+ expect(annotateText('答应了吗？').syllables).toEqual(['dā','yìng','le','ma',''])
+ expect(annotateText('答应了，𫗠𫗮。').syllables).toEqual(['dā','yìng','le','','zhāng','huáng',''])
+})
 test('行的四种读音均分组，例词逐字标注，且没有混入其他读音',async()=>{
  const {examples}=await lookup('行')
  for (const [r,word] of Object.entries({'xíng':'行走','háng':'银行','hàng':'树行子','héng':'道行'})){
@@ -54,6 +61,7 @@ test('语境纠音仅对精选释义生效',()=>{
 test('跨词库读取完整成语义项、上下文读音和带逗号的长成语',async()=>{
  for(const [word,py,fragment] of [
    ['情不自禁','qíng bù zì jīn','控制'],
+   ['血肉模糊','xuè ròu mó hú','血'],
    ['一唱一和','yī chàng yī hè','应和'],
    ['虚与委蛇','xū yǔ wēi yí','敷衍'],
    ['一诺千金','yī nuò qiān jīn','信用'],

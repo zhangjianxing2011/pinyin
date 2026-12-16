@@ -23,7 +23,8 @@ watch(() => session.page, page => {
 import {computed,ref} from 'vue'
 import Icon from '../components/Icon.vue'
 import {settings as s,boot,forget} from '../application/study'
-import {openCard} from '../router'
+import {lastWriting} from '../application/writing'
+import {openCard,router} from '../router'
 const input=ref<HTMLInputElement>()
 const picker=ref<HTMLDialogElement>()
 const groupInput=ref<HTMLInputElement>()
@@ -78,6 +79,10 @@ const status=computed(()=>{
   <span class="feature-copy"><span class="eyebrow">练一练</span><b>学写「永」</b><span>看笔顺，写好每一笔</span><span class="feature-link">开始学习 <Icon name="arrow" :size="18"/></span></span>
   <span class="sheet-wrap"><span class="flashcard"><em>yǒng</em><span class="tian">永</span></span></span>
  </button>
+ <button v-if="lastWriting" class="resume-writing row" data-testid="resume-writing" @click="router.push('/write')">
+  <Icon name="pen" :size="17"/>继续练字「{{Array.from(lastWriting.text)[lastWriting.index]}}」
+  <span class="smalltext">已写 {{lastWriting.strokes.length}} 笔</span><Icon name="next" :size="16"/>
+ </button>
  <section class="samples">
   <div class="row spread practice-head">
    <h2>字词练习</h2>
@@ -111,6 +116,7 @@ const status=computed(()=>{
  </dialog>
 </template>
 <style scoped>
+.resume-writing{width:100%;margin-top:10px;min-height:46px;background:var(--paper);padding:6px 12px;border:1px solid var(--line);border-radius:14px;color:var(--teal);font-size:15px;font-weight:600}.resume-writing span{margin-left:auto;font-weight:400}
 .practice-head,.paging{gap:4px;flex-wrap:wrap}
 .paging .icon{width:36px;height:40px;color:var(--teal)}
 .position{min-height:40px;gap:3px;color:var(--teal);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}

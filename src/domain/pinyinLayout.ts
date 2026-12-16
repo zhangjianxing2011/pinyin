@@ -18,7 +18,10 @@ interface Glyph {
   strokes: string[]
   dots?: string[]
 }
-const glyphs: Record<string, Glyph> = paths.letters
+const glyphs: Record<string, Glyph> = {
+  ...paths.letters,
+  'ê': {...paths.letters.e, dots:['M26 86 L46 69 L66 86']},
+}
 const gap = 14
 
 /** Widen the coordinate space on unusually long spellings, scaling all four rules equally. */
@@ -46,7 +49,7 @@ export function layoutPinyin(value: string) {
     // A full-width accent spans the neighbours of a narrow i. Keep it over
     // the stem, near the missing dot. The two dots on ü need extra clearance.
     const target = letters[markedAt]
-    const y = target === 'i' ? 78 : target === 'ü' ? 44 : 60
+    const y = target === 'i' ? 78 : target === 'ü' ? 44 : target === 'ê' ? 39 : 60
     const d = target === 'i' ? paths.iTones[tone] : paths.tones[tone]
     parts.push({ kind: 'tone', letter: markedAt, d, x: toneX, y })
   }

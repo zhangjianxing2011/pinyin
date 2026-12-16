@@ -20,9 +20,11 @@ export function parseSyllable(value: string): Syllable | null {
       letters.push(unit)
     } else if (unit === '\u0308' && letters[i] === 'u') {
       letters[i] = 'ü'
+    } else if (unit === '\u0302' && letters[i] === 'e') {
+      letters[i] = 'ê'
     } else {
       const mark = marks.get(unit)
-      if (!mark || tone || !/^[aeiouümn]$/.test(letters[i] ?? '')) return null
+      if (!mark || tone || !/^[aeêiouümn]$/.test(letters[i] ?? '')) return null
       tone = mark
       markedAt = i
     }
