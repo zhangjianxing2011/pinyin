@@ -51,4 +51,11 @@ h2{font:650 14px/1.5 system-ui,sans-serif;color:var(--teal);white-space:nowrap}
 .split{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 .term{color:var(--teal);font-weight:700}
 @media(max-width:350px){.examples-row{gap:6px;padding-inline:9px}.word-set .annotated{padding-inline:4px}}
+@media(min-width:600px) and (min-height:1101px),(min-width:840px) and (min-height:731px){
+ .lex{padding:12px 16px}
+ .lex h2{font-size:16px}
+ .meaning{gap:6px}
+ .meaning small{font-size:13px}
+ .meaning .annotated,.word-set .annotated{font-size:18px;--annotation-size:13px}
+}
 </style>

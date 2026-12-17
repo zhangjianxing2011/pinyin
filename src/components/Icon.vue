@@ -1,6 +1,9 @@
 <script setup lang="ts">
 defineProps<{name:string;size?:number}>()
 const paths:Record<string,string>={
+ play:'M6 4L20 12L6 20Z',
+ pause:'M8 5V19M16 5V19',
+ list:'M8 6H21M8 12H21M8 18H21M3 6H4M3 12H4M3 18H4',
  archive:'M3 4H21V8H3ZM5 8V20H19V8M10 12H14',
  export:'M12 15V3M7 8L12 3L17 8M4 14V20H20V14',
  import:'M12 3V15M7 10L12 15L17 10M4 14V20H20V14',

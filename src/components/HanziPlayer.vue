@@ -8,6 +8,8 @@ const props = defineProps<{
   completed: number
   active: boolean
   paused: boolean
+  autoplay?: boolean
+  speed?: number
 }>()
 const emit = defineEmits<{
   start: []
@@ -90,7 +92,7 @@ function schedule() {
   frame = requestAnimationFrame(time => {
     frame = 0
     if (id !== version || !isRunning.value) return
-    if (lastTime) elapsed += Math.min(100, time - lastTime)
+    if (lastTime) elapsed += Math.min(100, time - lastTime) * (props.speed ?? 1)
     lastTime = time
     const t = Math.min(1, elapsed / path.value.duration)
     brush.value?.setAttribute('stroke-dashoffset', String(1 - t))
@@ -148,14 +150,15 @@ function toggle() {
 watch(isRunning, value => value ? schedule() : halt(), { flush: 'post' })
 onMounted(() => {
   emit('total', total.value)
+  if (props.autoplay && total.value) moveTo(0)
   if (done.value > 0) showStep(done.value - 1)
 })
 onBeforeUnmount(halt)
 </script>
 
 <template>
-  <section class="hanzi-player" data-testid="hanzi-player" aria-label="汉字笔顺">
-    <header>
+  <section class="hanzi-player" :class="{autoplay}" data-testid="hanzi-player" aria-label="汉字笔顺">
+    <header v-if="!autoplay">
       <h2>汉字笔顺</h2>
       <div class="row"><small v-if="data">{{ status }}</small><slot v-if="data"/></div>
     </header>
@@ -174,13 +177,13 @@ onBeforeUnmount(halt)
             </template>
           </g>
         </svg>
-        <button type="button" class="play" data-testid="hanzi-play" @click="toggle">
+        <button v-if="!autoplay" type="button" class="play" data-testid="hanzi-play" @click="toggle">
           <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="currentColor">
             <path :d="isRunning ? 'M3 2H6V14H3ZM10 2H13V14H10Z' : 'M3 1L15 8L3 15Z'"/>
           </svg>{{ label }}
         </button>
       </div>
-      <div ref="steps" class="steps" role="group" aria-label="点选单笔演示">
+      <div v-if="!autoplay" ref="steps" class="steps" role="group" aria-label="点选单笔演示">
         <button v-for="(stroke,i) in data.strokes" :key="i" type="button" data-testid="hanzi-step"
           :aria-label="'播放第 '+(i+1)+' 笔'" :aria-current="i===current || i===highlighted"
           @click="begin(i,true)">
@@ -216,4 +219,7 @@ onBeforeUnmount(halt)
 .steps span { font-size:12px; font-variant-numeric:tabular-nums; line-height:1.2; }
 .steps button[aria-current=true] { background:#fff1e9; border-color:#d69079; color:var(--accent); }
 .hanzi-player button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.autoplay{padding:0;border:none;background:none}
+.autoplay .study{margin:0}
+.autoplay .grid{width:100%}
 </style>

@@ -2,7 +2,7 @@
 
 [返回项目首页](../README.md) · [词库来源与许可](../public/lexicon/NOTICE.txt) · [第三方组件](../public/notices/THIRD_PARTY.txt)
 
-Android 13 或更高版本的手机应用，标准版包名 app.ziji.literacy，独立版包名 app.ziji.literacy.parallel。支持离线查 1 至 20 个汉字、逐字注音和读音选择、四线三格与田字格笔顺、单笔回看、错字集以及上次学习进度。
+适用于 Android 13 或更高版本的手机和平板。标准版包名 app.ziji.literacy，独立版包名 app.ziji.literacy.parallel。支持离线查 1 至 20 个汉字、逐字注音和读音选择、四线三格与田字格笔顺、单笔回看、错字集连续播放以及上次学习进度。
 
 ## 工程环境
 
@@ -20,15 +20,19 @@ npm run e2e
 node tests/e2e/reference.mjs
 node tests/e2e/print.mjs
 node tests/e2e/writing.mjs
+node tests/e2e/tablet.mjs
+node tests/e2e/playback.mjs
 node tests/e2e/backup.mjs
 node tests/e2e/workers.mjs
 Set-Location android
-.\gradlew.bat :app:assembleDebug :app:assembleRelease :app:assembleParallel
+.\gradlew.bat :app:assembleDebug :app:assembleRelease
 ~~~
 
 npm run android 依次检查 9,574 个单字文件、分组复制离线字形、生成索引和许可、执行 TypeScript 检查及 Vite 构建，再同步到 Android。如果已经用 `SHELL_EXE` 指定本地 Chromium 可执行文件，可以跳过安装浏览器的步骤。npm run dev 启动网页预览，网页预览的本地存储与 Android 原生数据库分离。
 
 ## 安装与签名
+
+- 从 0.5.4（版本号 13）起，GitHub 标签只构建和发布标准版，签名脚本默认只处理 release。若本地需要兼容旧独立版，可另行构建 `:app:assembleParallel`，并在下方签名命令末尾追加 `--include-parallel`。
 
 - 从 0.5.2（版本号 11）起，release 和 parallel 构建均输出未签名 APK。发布流程使用专用证书签名。GitHub Actions 在单独的签名任务中读取仓库 Secrets `ZIJI_KEYSTORE_BASE64`（PKCS12 文件的单行 Base64）与 `ZIJI_STORE_PASSWORD`。缺失或证书不匹配时停止发布。密钥别名为 `ziji`，签名指纹固定在 `tools/sign-apk.py`。
 - 本机执行上述构建后，回到项目根目录，设置环境变量 `ZIJI_STORE_FILE` 指向仓库外的密钥文件，并通过安全存储提供 `ZIJI_STORE_PASSWORD`。使用 Python 3.10 或以上执行 `python tools/sign-apk.py "$env:ANDROID_HOME\build-tools\36.0.0" android/app/build/outputs/apk dist-signed`。构建工具路径按本机实际版本调整。保留密钥和密码的独立安全备份，GitHub Secrets 无法读回。

@@ -56,6 +56,8 @@ const status=computed(()=>{
 </script>
 <template>
  <header class="bar"><div class="brand"><img src="/mark.png" alt="" width="36" height="36"><b>字记</b></div><router-link class="icon" aria-label="设置与关于" to="/about"><Icon name="info" :size="22"/></router-link></header>
+ <div class="home-body">
+ <div class="search-column">
  <section class="intro">
   <h1>今天，想写哪个字？</h1>
   <form class="lookup" @submit.prevent="submit">
@@ -83,6 +85,7 @@ const status=computed(()=>{
   <Icon name="pen" :size="17"/>继续练字「{{Array.from(lastWriting.text)[lastWriting.index]}}」
   <span class="smalltext">已写 {{lastWriting.strokes.length}} 笔</span><Icon name="next" :size="16"/>
  </button>
+ </div>
  <section class="samples">
   <div class="row spread practice-head">
    <h2>字词练习</h2>
@@ -98,6 +101,7 @@ const status=computed(()=>{
   <div class="groups"><button v-for="(p,n) in practice" :key="p.name" :aria-pressed="n===session.category" @click="session.category=n">{{p.name}}</button></div>
   <div class="examples" :class="{long:session.words[0].length===4}"><button v-for="word in session.words" :disabled="!s.ready" :key="word" @click="openCard(word)">{{word}}</button></div>
  </section>
+ </div>
  <dialog ref="picker" aria-labelledby="group-heading">
   <form @submit.prevent="jump">
    <header class="row spread">
@@ -126,4 +130,32 @@ const status=computed(()=>{
 .error{color:var(--accent)}
 dialog .primary{width:100%;margin:15px 0 6px}
 @media(max-width:350px){.paging .link{margin-left:3px}.practice-head h2{font-size:16px}}
+@media(min-width:600px){
+ .intro{margin-block:clamp(18px,4vh,50px) 24px}
+ .intro h1{font-size:clamp(28px,3.5vw,36px);margin-bottom:20px}
+ .lookup input{font-size:19px;height:50px}
+ .lookup .primary{min-height:48px;font-size:16px;padding-inline:22px}
+ .feature{min-height:210px;padding-inline:clamp(26px,4vw,44px)}
+ .feature-copy{font-size:15px}
+ .feature-copy b{font-size:30px}
+ .tian{width:98px;height:98px;font-size:74px}
+ .recent{padding:18px}
+ .practice-head h2{font-size:22px}
+ .groups{gap:4px clamp(14px,2vw,24px);margin:8px 0 20px}
+ .groups button,.paging button{font-size:16px;min-height:44px}
+ .examples,.examples.long{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+ .examples button{height:84px;font-size:23px}
+}
+@media(min-width:840px){
+ .home-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,72px);margin-top:clamp(18px,6vh,72px)}
+ .intro,.samples{margin-top:0}
+ .examples,.examples.long{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .examples button{height:clamp(64px,10vh,90px)}
+}
+@media(min-width:840px) and (max-height:680px){
+ .home-body{margin-top:14px}
+ .intro{margin-bottom:14px}
+ .intro h1{margin-bottom:12px}
+ .feature{min-height:170px;padding-block:16px}
+}
 </style>

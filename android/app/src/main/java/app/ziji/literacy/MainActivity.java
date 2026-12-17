@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(WorksheetPrinter.class);
         registerPlugin(BackupFile.class);
+        registerPlugin(PlaybackScreen.class);
         super.onCreate(savedInstanceState);
     }
 }

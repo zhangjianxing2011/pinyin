@@ -1,4 +1,4 @@
-字记 0.5.3 · 组词和释义
+字记 0.5.4 · 组词和释义
 
 一、练习及补充词条
 随应用编写的简明释义和注音位于 src/content/lessons.json、extra.json 和 extendedPractice.json，与下列词典分开保存。

@@ -39,13 +39,9 @@ onMounted(async()=>{
  if(live&&s.scroll)window.scrollTo(0,s.scroll)
 })
 onBeforeUnmount(()=>{live=false;request++;clearTimeout(delay)})
-function practice(){
+function openTool(path:'/play'|'/print'|'/write'){
  s.scroll=window.scrollY
- void router.push('/write')
-}
-function openPrint(){
- s.scroll=window.scrollY
- void router.push('/print')
+ void router.push(path)
 }
 function review(item:SavedItem){
  selectedItem.value=item;s.scroll=window.scrollY
@@ -68,15 +64,17 @@ async function remove(item:SavedItem){
 </script>
 <template>
  <header class="bar"><div class="row"><h1>错字集</h1><span class="smalltext">{{s.search||s.filter!=='all'?'找到':'共'}} {{total}} 条</span></div>
-  <div class="row actions">
-  <button class="collect print-link" data-testid="book-writing" :disabled="loading||error||!total" @click="practice"><Icon name="pen" :size="17"/>练字</button>
-  <button class="collect print-link" data-testid="open-print" :disabled="loading||error||!total" @click="openPrint"><Icon name="print" :size="18"/>打印</button></div>
+  <BookBackup/>
  </header>
  <div class="lookup mini"><Icon name="search"/><input aria-label="在错字集中搜索" placeholder="在错字集中搜索" v-model="s.search" type="search"/><button v-if="s.search" aria-label="清空" class="icon" @click="s.search=''"><Icon name="close"/></button></div>
  <div class="row spread" v-if="s.exact"><span class="smalltext">当前仅显示已收录的这一项</span><button class="link" @click="s.exact='';s.search=''">查看全部</button></div>
  <div class="row spread tools">
   <div class="filters"><button v-for="[key,name] in filters" :key="key" :aria-pressed="s.filter===key" @click="s.exact && (s.search='');s.exact='';s.filter=key" >{{name}}</button></div>
-  <BookBackup/>
+  <div class="actions">
+   <button class="primary" data-testid="book-play" :disabled="loading||error||(!total&&!s.search&&s.filter==='all')" @click="openTool('/play')"><Icon name="play" :size="17"/>播放全部</button>
+   <button class="collect" data-testid="book-writing" :disabled="loading||error||!total" @click="openTool('/write')"><Icon name="pen" :size="17"/>练字</button>
+   <button class="collect" data-testid="open-print" :disabled="loading||error||!total" @click="openTool('/print')"><Icon name="print" :size="18"/>打印</button>
+  </div>
  </div>
  <button v-if="error" class="warning" @click="refresh()">暂时无法读取，点击重试</button>
  <div v-else-if="!items.length&&!loading" class="blank">
@@ -96,10 +94,25 @@ async function remove(item:SavedItem){
  </div>
 </template>
 <style scoped>
-.print-link{background:var(--wash);border-radius:22px;padding:0 12px}
-.actions{flex:none;gap:5px}
-.tools{flex-wrap:wrap;margin:14px 0;gap:4px}
+.actions{display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:8px;flex:1 0 100%}
+.actions button{justify-content:center;border-radius:12px;min-height:44px;padding:0 4px;font-size:14px;gap:5px}
+.actions .collect{background:var(--wash)}
+.actions .primary :deep(svg){fill:currentColor}
+.tools{flex-wrap:wrap;margin:14px 0;gap:12px}
 .tools .filters{margin:0}
+.booklist>.link{grid-column:1/-1;justify-self:center}
 @media(max-width:365px){.tools .filters button{padding-inline:12px}}
-@media(max-width:365px){.print-link{padding:0 8px}.bar{flex-wrap:wrap}.bar h1{font-size:21px}.bar .row{gap:4px}}
+@media(min-width:600px){
+ .bar{margin-bottom:18px}
+ .bar :deep(.backup),.actions button,.filters button{font-size:16px;min-height:46px}
+ .tools{margin:20px 0}
+ .actions{flex:0 0 clamp(310px,48%,420px)}
+ .booklist{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+ .entry{padding:16px 10px 16px 16px}
+ .entry .token{height:58px;width:58px;font-size:32px}
+ .entry b{font-size:21px}
+}
+@media(min-width:960px) and (orientation:landscape){
+ .booklist{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 </style>

@@ -6,7 +6,16 @@ import About from './pages/AboutPage.vue'
 import {study,leave,opening,pause} from './application/study'
 export const router=createRouter({
  history:createWebHashHistory(),
- routes:[{path:'/',component:Search},{path:'/book',component:Collection},{path:'/print',component:()=>import('./pages/PrintPage.vue')},{path:'/learn',component:Learn},{path:'/write',component:()=>import('./pages/WritingPage.vue')},{path:'/about',component:About},{path:'/:pathMatch(.*)*',redirect:'/'}],
+ routes:[
+  {path:'/',component:Search},
+  {path:'/book',component:Collection},
+  {path:'/play',component:()=>import('./pages/PlaybackPage.vue')},
+  {path:'/print',component:()=>import('./pages/PrintPage.vue')},
+  {path:'/learn',component:Learn},
+  {path:'/write',component:()=>import('./pages/WritingPage.vue')},
+  {path:'/about',component:About},
+  {path:'/:pathMatch(.*)*',redirect:'/'}
+ ],
  scrollBehavior:(_to,_from,saved)=>saved||{top:0}
 })
 router.beforeEach((to,from)=>{
@@ -22,7 +31,7 @@ export function back(){
   else void router.replace('/')
   return
  }
- if(router.currentRoute.value.path==='/print'){
+ if(['/print','/play'].includes(router.currentRoute.value.path)){
   if(history.state?.back==='/book')router.back()
   else void router.replace('/book')
   return

@@ -1,4 +1,5 @@
-"""Sign the two unsigned Gradle variants with the Ziji release certificate."""
+"""Sign the standard APK, optionally also the local parallel build."""
+import argparse
 import base64
 import hashlib
 import os
@@ -14,9 +15,13 @@ LINEAGE = ROOT / 'android/app/ziji.lineage'
 
 
 def main():
-    if len(sys.argv) != 4:
-        sys.exit('Usage: python tools/sign-apk.py BUILD_TOOLS_DIR UNSIGNED_DIR OUTPUT_DIR')
-    tools, source, destination = (Path(arg).resolve() for arg in sys.argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('tools', type=Path)
+    parser.add_argument('source', type=Path)
+    parser.add_argument('destination', type=Path)
+    parser.add_argument('--include-parallel', action='store_true')
+    args = parser.parse_args()
+    tools, source, destination = args.tools.resolve(), args.source.resolve(), args.destination.resolve()
     signer = tools / ('apksigner.bat' if os.name == 'nt' else 'apksigner')
     version = re.search(r'versionName "([\d.]+)"', (ROOT / 'android/app/build.gradle').read_text('utf8'))[1]
     if os.environ.get('GITHUB_REF_NAME', 'v' + version) != 'v' + version:
@@ -34,7 +39,10 @@ def main():
         else:
             store = Path(local).resolve()
         outputs = []
-        for variant, suffix in [('release', ''), ('parallel', '-parallel')]:
+        variants = [('release', '')]
+        if args.include_parallel:
+            variants.append(('parallel', '-parallel'))
+        for variant, suffix in variants:
             unsigned = source / variant / f'app-{variant}-unsigned.apk'
             apk = tmp / f'pinying-v{version}{suffix}.apk'
             # All supported devices use v3. The public proof of rotation lets

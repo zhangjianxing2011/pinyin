@@ -74,7 +74,17 @@ button svg,a svg{flex-shrink:0;display:block}
  .feature-link{margin-top:11px}.samples{margin-top:12px}.groups{margin:0 0 8px}
  .examples{gap:8px}.examples button{height:51px}.players{gap:9px}
 }
-@media(min-width:600px){.shell{padding-top:26px}.feature{padding:25px 40px}.samples{margin-top:30px}}
+@media screen and (min-width:600px){
+ .shell{max-width:1200px;padding-top:calc(20px + env(safe-area-inset-top));padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}
+ .shell.preferences{max-width:760px}
+ .preferences .settings>*{min-height:62px;font-size:17px}
+ .preferences .explain{font-size:15px}
+ .feature{padding:25px 40px}.samples{margin-top:30px}
+ .tabs{gap:24px}
+ .tabs a{display:flex;justify-content:center;align-items:center;gap:8px;font-size:16px}
+ .tabs .router-link-active svg{padding:5px 14px}
+ .bar.detail b{font-size:22px}
+}
 
 .slot-caption.one{gap:12px;margin-top:4px}
 .solo{font-size:30px;line-height:1.25}

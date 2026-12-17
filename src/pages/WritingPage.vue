@@ -252,7 +252,15 @@ async function collect() {
   <section v-else class="practice-sheet">
     <div class="row spread context">
       <div class="row identity">
-        <b class="token">{{char}}</b>
+        <b class="token">
+          <span>{{char}}</span>
+          <svg class="model" viewBox="0 0 1024 1024" aria-hidden="true">
+            <g transform="translate(0 900) scale(1 -1)">
+              <path v-for="(d,i) in glyph.strokes" :key="i" :d="d"
+                :fill="i===strokes.length && (tracing||hint) ? 'var(--accent)' : 'currentColor'"/>
+            </g>
+          </svg>
+        </b>
         <div class="grow">
           <strong>{{word.readings[index]}}</strong>
           <span class="ellipsis" v-if="chars.length>1">{{word.text}}</span>
@@ -296,6 +304,7 @@ async function collect() {
 .context{gap:6px}
 .identity{min-width:0;flex:1}
 .identity .token{width:51px;height:51px;font-size:32px}
+.model{display:none}
 .identity strong{color:var(--accent);font-size:18px}
 .identity .grow{font-size:14px}
 .modes{flex:none;display:flex;gap:3px;border-radius:22px;background:var(--wash);padding:3px}
@@ -320,4 +329,53 @@ async function collect() {
 p{text-align:center}
 @media(max-height:730px){.practice-sheet{gap:8px}.response{padding-block:9px}}
 @media(max-width:350px){.modes button{padding:0 9px}.identity .token{width:44px;height:44px}.controls button{gap:2px}}
+@media(min-width:600px){
+  .practice-sheet{
+    --insets:calc(env(safe-area-inset-top) + env(safe-area-inset-bottom));
+    max-width:760px;
+  }
+  .identity{gap:14px}
+  .identity .token{width:62px;height:62px;padding:4px}
+  .identity .token span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .model{display:block;width:100%}
+  .identity strong{font-size:22px}
+  .identity .grow,.progress,.controls button,.modes button{font-size:16px}
+  .modes button{min-height:42px;padding-inline:18px}
+  .response{font-size:17px}
+  .paper{width:min(100%,max(300px,calc(100vh - 398px - var(--insets))))}
+}
+@media(min-width:600px) and (orientation:portrait) and (max-height:900px){
+  .practice-sheet{gap:8px}
+  .identity .token{width:51px;height:51px}
+  .response{padding-block:8px}
+  .paper{width:min(100%,max(300px,calc(100vh - 358px - var(--insets))))}
+}
+@media(min-width:740px) and (orientation:landscape){
+  .practice-sheet{
+    --side:clamp(280px,32vw,370px);
+    --gap:clamp(22px,4vw,60px);
+    --square:max(310px,calc(100vh - 122px - var(--insets)));
+    max-width:calc(var(--side) + var(--gap) + var(--square));
+    grid-template-columns:var(--side) minmax(0,1fr);
+    grid-template-rows:1fr repeat(5,auto) 1fr;
+    gap:clamp(9px,2vh,22px) var(--gap);
+  }
+  /* The empty outer rows keep the controls centred beside the square. */
+  .context{grid-row:2;flex-direction:column;align-items:stretch;gap:clamp(12px,2.4vh,24px)}
+  .identity{flex:auto}
+  .identity .token{width:clamp(78px,19vh,160px);height:auto;aspect-ratio:1;padding:6px}
+  .identity strong{font-size:clamp(22px,2.2vw,29px)}
+  .modes button{flex:1;padding:0}
+  .score,.practice-sheet p{line-height:48px;text-align:center}
+  .paper{grid-area:1/2/8/3;width:100%}
+  .progress{grid-row:3}
+  .response{grid-row:4}
+  .controls{grid-row:5}
+  .next,.practice-sheet p{grid-row:6}
+}
+@media(min-width:740px) and (max-height:480px){
+  .practice-sheet{row-gap:5px}
+  .context{gap:8px}
+  .identity .token{width:72px}
+}
 </style>

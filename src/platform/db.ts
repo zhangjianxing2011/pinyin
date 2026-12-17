@@ -105,6 +105,7 @@ export function createDatabase(open: () => Promise<StorageBackend>) {
 
   return {
     async initDB() { await connect() },
+    allItems() { return enqueue(db => db.all()) },
     async exportBook() {
       const items = await enqueue(db => db.all()).catch(() => {
         throw new Error('无法读取错字集，请重试')
@@ -150,7 +151,7 @@ export function createDatabase(open: () => Promise<StorageBackend>) {
 }
 
 export const {
-  initDB, exportBook, importBook, getItem, addItem, updateItem, removeItem, listItems, readInk, writeInk, readSession, writeSession, sessionEpoch,
+  initDB, allItems, exportBook, importBook, getItem, addItem, updateItem, removeItem, listItems, readInk, writeInk, readSession, writeSession, sessionEpoch,
 } = createDatabase(async () => Capacitor.isNativePlatform() ? openSQLite() : browserStore(localStorage))
 
 export type BookFilter = { filter: Kind; search: string; exact: string }

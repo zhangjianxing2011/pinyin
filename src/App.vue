@@ -5,7 +5,7 @@ import {toast} from './application/study'
 const route=useRoute()
 </script>
 <template>
- <main class="shell" :class="{tabbed:route.path==='/'||route.path==='/book'}">
+ <main class="shell" :class="{tabbed:route.path==='/'||route.path==='/book',preferences:route.path==='/about'}">
    <router-view v-slot="{ Component }"><component :is="Component" /></router-view>
  </main>
  <nav class="tabs" v-if="route.path==='/'||route.path==='/book'" aria-label="主导航">

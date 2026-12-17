@@ -37,14 +37,12 @@ jobs:
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
-      - name: Build unsigned Android packages
-        run: ./android/gradlew -p android --no-daemon :app:assembleRelease :app:assembleParallel
+      - name: Build the standard Android APK
+        run: ./android/gradlew -p android --no-daemon :app:assembleRelease
       - uses: actions/upload-artifact@v7
         with:
-          name: unsigned-packages
-          path: |
-            android/app/build/outputs/apk/release/app-release-unsigned.apk
-            android/app/build/outputs/apk/parallel/app-parallel-unsigned.apk
+          name: unsigned-standard
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
           retention-days: 1
 
@@ -58,8 +56,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
-          name: unsigned-packages
-          path: unsigned
+          name: unsigned-standard
+          path: unsigned/release
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: 'build-tools;36.0.0'
@@ -73,8 +71,8 @@ jobs:
         with:
           name: android-apk
           path: |
-            signed/pinying-*.apk
-            signed/pinying-*.apk.sha256
+            signed/pinying-${{ github.ref_name }}.apk
+            signed/pinying-${{ github.ref_name }}.apk.sha256
           if-no-files-found: error
 
   release:
@@ -92,9 +90,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           apk="pinying-$GITHUB_REF_NAME.apk"
-          parallel="pinying-$GITHUB_REF_NAME-parallel.apk"
-          sha256sum -c "$apk.sha256" "$parallel.sha256"
-          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" "$parallel" "$parallel.sha256" \
+          sha256sum -c "$apk.sha256"
+          digest=$(cut -d ' ' -f 1 "$apk.sha256")
+          gh release create "$GITHUB_REF_NAME" "$apk" \
             --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "字记 $GITHUB_REF_NAME" \
-            --notes "适用于 Android 13 及以上。首次安装请选择 $apk。升级请保持版本类型一致。若旧版提示签名冲突，请保留旧版并安装独立版 $parallel。两版数据独立，可在支持备份的版本中通过「错字集 → 备份」转移字词和读音。卸载会清除本机数据。"
+            --notes "标准版，适用于 Android 13 及以上的手机和平板。已安装独立版的用户请先在「错字集 → 备份」中导出记录，安装标准版后再导入。
+
+          SHA-256 \`$digest\`"

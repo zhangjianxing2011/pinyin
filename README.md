@@ -6,7 +6,7 @@
 
 <p align="center">
   离线查字词、学笔顺、练写汉字、打印练习纸。<br>
-  <strong>Android 13 及以上</strong> · v0.5.3 · 无需注册
+  <strong>Android 13 及以上</strong> · v0.5.4 · 无需注册
 </p>
 
 <p align="center">
@@ -14,10 +14,9 @@
   <a href="https://github.com/zhangjianxing2011/pinying/actions/workflows/android-apk.yml">查看构建</a>
 </p>
 
-在发布页的 Assets 中选择 `pinying-v版本号.apk`。从 v0.5.2 起，两个安装包都使用固定签名。更新时请继续选择原来安装的那一版。
+从 v0.5.4 起，发布页只提供标准版 `pinying-v版本号.apk`。标准版沿用 v0.5.2 起的固定签名，可直接覆盖更新同签名的标准版。
 
-- **标准版**适合首次安装，也支持从使用原本地测试签名的版本直接升级。
-- **独立版**文件名以 `-parallel.apk` 结尾。旧版若提示签名冲突，请先保留旧应用，安装独立版即可共存。两个应用的记录彼此独立。
+已安装「字记（独立版）」的用户请先在「错字集 → 备份」中导出记录，再安装标准版并导入。两版可共存，练字进度不会随错字集迁移。
 
 GitHub 早期版本使用临时签名，无法直接覆盖升级，也没有 JSON 导出功能。请保留原应用查看记录，或从原错字集打印 PDF 留存。卸载会清除原数据。
 
@@ -40,6 +39,16 @@ GitHub 早期版本使用临时签名，无法直接覆盖升级，也没有 JSO
 | **合计** | **45,299** | **7,551** |
 
 练习中的每个词都配有拼音和释义。离线搜索还可查询非四字成语等词条，部分生僻字暂无笔顺。
+
+## 平板和错字播放
+
+手机和平板共用同一安装包。平板竖屏会放大书写区域，错字集分两列显示。宽屏横放时，查字页可同时查看拼音和汉字笔顺，练字页左侧显示示范和提示，右侧保留大田字格。打印设置与 A4 预览也能并排查看。
+
+在「错字集」点「播放全部」，按收录时间从新到旧播放整本错字集，包含未加载的记录，不受搜索和分类筛选影响。词组从左到右逐字演示，四线三格显示保存的读音，田字格按笔顺书写。没有笔顺数据时会短暂显示汉字再继续。播放全程离线，不含语音朗读。
+
+可以暂停、调速、跳到上一字或下一字，也可以在播放列表中选词。切到后台会暂停，回来点「继续」即可。退出播放页再进入会从头开始。
+
+[![平板横屏播放错字集，左侧为播放列表，右侧为「答」的拼音和第四笔演示](docs/screenshots/playback-tablet.png)](docs/screenshots/playback-tablet.png)
 
 ## 智能练字
 
@@ -101,7 +110,7 @@ Set-Location android
 
 ### 通过标签自动打包
 
-推送版本标签后，[GitHub Actions](.github/workflows/android-apk.yml) 会核对版本、运行测试及全量注音检查、构建两个版本，并在独立任务中签名及校验证书。成功后，两个 APK 和各自的 SHA-256 校验文件会出现在 [Releases](https://github.com/zhangjianxing2011/pinying/releases) 中。普通分支提交不会触发发布。
+推送版本标签后，[GitHub Actions](.github/workflows/android-apk.yml) 会核对版本、运行测试及全量注音检查、构建标准版，并在独立任务中签名及校验证书。成功后，[Releases](https://github.com/zhangjianxing2011/pinying/releases) 会提供一个标准版 APK，SHA-256 校验值列在发布说明中。普通分支提交不会触发发布。
 
 下一版发布前，同步更新 `package.json`、`package-lock.json` 和 `android/app/build.gradle` 中的版本号，递增 `versionCode`，再提交变更。以准备发布 0.5.2 版为例，执行以下命令。
 

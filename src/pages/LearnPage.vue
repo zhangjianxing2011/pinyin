@@ -68,6 +68,8 @@ function openSaved(text:string){notify('');settings.exact=text;settings.search=t
    <Icon :name="known?'check':'save'" :size="17"/>{{known?'已收录':single?'加入错字集':'收录整词'}}
   </button>
  </header>
+ <div class="players">
+ <div class="reading-column">
  <div v-if="!single" class="wordline">
   <button class="icon small" aria-label="上一字" :disabled="s.index===0" @click="selectSlot(s.index-1)"><Icon name="back"/></button>
   <div ref="strip" class="strip"><button v-for="slot in s.slots" :key="slot.index" :aria-current="slot.index===s.index" @click="selectSlot(slot.index)"><small>{{slot.reading||'·'}}</small>{{slot.hanzi}}</button></div>
@@ -83,11 +85,13 @@ function openSaved(text:string){notify('');settings.exact=text;settings.search=t
  <div v-if="known && differs" class="notice row spread">「{{s.text}}」已收录为 {{known.readings.join(' ')}}
   <button class="link" :disabled="pending" @click="collect(true)">更新读音</button>
  </div>
- <div class="players">
+ <div class="reading-details">
   <button v-if="s.readingError" class="warning" @click="retry('pinyin')">{{s.readingError}}，点击重试</button>
   <ReferencePanel v-if="s.reference && !s.readingError" :data="s.reference" :single="single" :current="current" @retry="retry('pinyin')"/>
   <PinyinPlayer v-if="settings.showPinyin && current.reading" :key="'p'+s.rev+current.reading" :syllable="current.reading" :completed="s.pinyin[s.index]" :active="s.active==='pinyin'" :paused="s.paused" v-on="pyEvents"/>
   <div v-else-if="!current.reading && !s.readingError" class="empty-card">{{s.readingLoading?'正在查找读音…':'暂无读音，仍可收录此字'}}</div>
+ </div>
+ </div>
   <button v-if="s.glyphError" class="warning" @click="retry('hanzi')">{{s.glyphError}}，点击重试</button>
   <div v-else-if="s.glyphLoading" class="empty-card">正在读取笔顺…</div>
   <HanziPlayer v-else :key="'h'+s.rev" :char="current.hanzi" :data="glyph" :completed="s.hanzi[s.index]" :active="s.active==='hanzi'" :paused="s.paused" v-on="hzEvents">
@@ -99,4 +103,50 @@ function openSaved(text:string){notify('');settings.exact=text;settings.search=t
 
 <style scoped>
 .hanzi-player .write-link{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:14px;font-weight:600;min-height:36px;padding:0 10px;background:var(--wash);border:0;border-radius:20px;color:var(--teal)}
+.reading-column{min-width:0;gap:inherit}
+.reading-details{display:grid;grid-template-columns:minmax(0,1fr);gap:inherit}
+@media(min-width:600px){
+ .detail{margin-bottom:16px}
+ .detail b{font-size:23px}
+ .detail .collect,.hanzi-player .write-link,.readings button{font-size:16px;min-height:44px;padding-inline:16px}
+ .players{gap:18px;align-items:start}
+ .wordline,.slot-caption{margin-block:0 14px}
+ .wordline{margin-inline:0}
+ .strip{gap:10px}
+ .strip button:first-child{margin-left:auto}
+ .strip button:last-child{margin-right:auto}
+ .strip button{font-size:30px;min-width:72px;padding-block:7px}
+ .strip button small{font-size:16px}
+ .solo{font-size:40px}
+ .single-tone{font-size:20px}
+ .readings{gap:8px}
+ .hanzi-player,.pinyin-player{padding:16px 20px}
+ .hanzi-player :deep(h2),.pinyin-player :deep(h2){font-size:19px}
+ .players :deep(.play){font-size:16px;min-height:44px}
+ .players :deep(.reading){font-size:20px}
+ .players :deep(.sheet){max-width:560px;margin-block:12px}
+ .hanzi-player :deep(.grid){width:min(58%,350px)}
+}
+@media(min-width:840px){
+ .players{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(20px,3vw,40px)}
+ .hanzi-player :deep(.study){flex-direction:column;gap:16px}
+ .hanzi-player :deep(.grid){width:min(92%,max(220px,calc(100vh - 350px)),420px)}
+ .hanzi-player :deep(.play){flex:none;min-width:140px}
+}
+@media(min-width:840px) and (min-height:570px){
+ .hanzi-player{position:sticky;top:calc(12px + env(safe-area-inset-top))}
+}
+@media(min-width:600px) and (max-width:839px) and (max-height:1100px),
+      (min-width:840px) and (max-height:730px){
+ .detail{margin-bottom:8px}
+ .players{row-gap:12px}
+ .wordline,.slot-caption{margin-bottom:8px}
+ .strip button{font-size:25px;min-width:62px;padding-block:4px}
+ .hanzi-player,.pinyin-player{padding-block:10px}
+ .players :deep(.sheet){max-width:clamp(330px,44vh,460px);margin-block:4px}
+}
+@media(min-width:600px) and (max-width:839px) and (max-height:1100px){
+ .hanzi-player :deep(.grid){width:clamp(225px,26vh,286px)}
+ .players :deep(.sheet){max-width:38vh}
+}
 </style>
