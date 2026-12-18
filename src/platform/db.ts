@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { isTextbook, textbookItems, type Textbook } from '../content/textbooks'
 import type { SavedItem, Session } from '../domain/contracts'
 import { parseBook, serializeBook } from '../domain/bookBackup'
 import { decodeSession, encodeSession, keyFor, validReadings, upgradeReadings } from './checkpoint'
@@ -154,10 +155,12 @@ export const {
   initDB, allItems, exportBook, importBook, getItem, addItem, updateItem, removeItem, listItems, readInk, writeInk, readSession, writeSession, sessionEpoch,
 } = createDatabase(async () => Capacitor.isNativePlatform() ? openSQLite() : browserStore(localStorage))
 
-export type BookFilter = { filter: Kind; search: string; exact: string }
+/** 个人分类和教材共用筛选状态，数据库中仍只存个人字词。 */
+export type BookFilter = { filter: Kind | Textbook; search: string; exact: string }
 
-// The visible list is paginated. Both practice and print need all matching rows.
+/** 练字和打印使用当前范围内的全部匹配项，包含列表尚未翻到的部分。 */
 export async function matchingItems({filter, search, exact}: BookFilter, live: () => boolean) {
+  if (isTextbook(filter)) return textbookItems(filter, search)
   if (exact && filter === 'all' && search === exact) {
     const item = await getItem(exact)
     return item ? [item] : []

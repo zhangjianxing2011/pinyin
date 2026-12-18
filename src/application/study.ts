@@ -3,7 +3,8 @@ import {restoreWriting,saveWriting} from './writing'
 import {normalize} from '../domain/normalize'
 import type {Slot, Session, SavedItem, Reference} from '../domain/contracts'
 import type {CharacterJson} from 'hanzi-writer'
-import {initDB, readSession,writeSession,sessionEpoch} from '../platform/db'
+import {initDB, readSession,writeSession,sessionEpoch,type BookFilter} from '../platform/db'
+import {textbooks,type Textbook} from '../content/textbooks'
 
 type Channel='pinyin'|'hanzi'
 export const toast = reactive({message:'',label:'',action:null as (()=>void)|null})
@@ -13,9 +14,11 @@ export function notify(message:string,label='',action:(()=>void)|null=null){
  Object.assign(toast,{message,label,action})
  timeout=window.setTimeout(()=>{toast.message='';toast.action=null},action?5000:2300)
 }
+/** 教材入口默认隐藏，不改变字表和个人收录。 */
 export const settings=reactive({
  showPinyin:true, resume:true, last:null as Session|null,ready:false,dbError:false,
- exact:'',bookRevision:0,input:'',filter:'all' as 'all'|'char'|'phrase',search:'',limit:50,scroll:0
+ visibleBooks:[] as Textbook[],
+ exact:'',bookRevision:0,input:'',filter:'all' as BookFilter['filter'],search:'',limit:50,scroll:0
 })
 const VERSION=101 // hundreds indicate Hanzi data, last two digits the pinyin path version
 export const study=reactive({
@@ -30,10 +33,12 @@ let saved:(string|null)[]=[]
 let readWorker:Worker|undefined, glyphWorker:Worker|undefined
 let readTimer=0,glyphTimer=0
 let saveWarning=false
+/** 启动时按教材顺序恢复用户明确开启的册别。 */
 export async function boot(){
  try {
   settings.showPinyin=localStorage.getItem('showPinyin')!=='off'
   settings.resume=localStorage.getItem('resume')!=='off'
+  settings.visibleBooks=textbooks.filter(book=>localStorage.getItem('ziji.textbook.'+book)==='on')
   await initDB()
   if(settings.resume)await restoreWriting()
   const recent=settings.resume?await readSession():null
@@ -41,6 +46,16 @@ export async function boot(){
   settings.dbError=false
  }catch{settings.dbError=true}
  finally{settings.ready=true}
+}
+/** 隐藏当前册后回到个人全部记录，清掉仅针对该册的搜索和翻页位置。 */
+export function setTextbookVisible(book:Textbook,visible:boolean){
+ try{
+  localStorage.setItem('ziji.textbook.'+book,visible?'on':'off')
+  settings.visibleBooks=textbooks.filter(name=>name===book?visible:settings.visibleBooks.includes(name))
+  if(!visible&&settings.filter===book){
+   Object.assign(settings,{filter:'all',search:'',exact:'',limit:50,scroll:0})
+  }
+ }catch{notify('设置未保存，请重试')}
 }
 export function setPinyin(checked:boolean){
  try{

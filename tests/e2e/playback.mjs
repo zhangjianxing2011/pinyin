@@ -54,7 +54,14 @@ try {
  const offset=await trace.getAttribute('stroke-dashoffset')
  await p.waitForTimeout(300)
  assert.equal(await trace.getAttribute('stroke-dashoffset'),offset)
- await p.getByLabel('播放速度').selectOption('2')
+ // 个人错字播放默认原速，暂停时也可以切换四档速度。
+ const speed=p.getByLabel('播放速度')
+ assert.equal(await speed.inputValue(),'1')
+ assert.deepEqual(await speed.locator('option').allTextContents(),['0.75×','1×','1.25×','1.5×'])
+ for(const rate of ['0.75','1','1.25','1.5']){
+   await speed.selectOption(rate)
+   assert.equal(await speed.inputValue(),rate)
+ }
  await click('play-toggle')
  await current('十')
  await current('𠮷','missing')

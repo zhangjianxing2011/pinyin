@@ -23,6 +23,7 @@ node tests/e2e/writing.mjs
 node tests/e2e/tablet.mjs
 node tests/e2e/playback.mjs
 node tests/e2e/backup.mjs
+node tests/e2e/textbooks.mjs
 node tests/e2e/workers.mjs
 Set-Location android
 .\gradlew.bat :app:assembleDebug :app:assembleRelease
@@ -43,6 +44,7 @@ npm run android 依次检查 9,574 个单字文件、分组复制离线字形、
 
 ## 结构与维护
 
+- `src/content/textbooks.json` 按册保存，每行依次为同一课或语文园地的识字表、写字表和两表拼接后的逐字拼音。拼音按空格分隔，保留重复字对应的音节。更新时按书中课次核对双栏排版和跨页续行。教材标注的识字总数不含蓝色多音字，界面合并两表后按册去重。
 - src/application/study.ts 管理查询编号、字位版本、播放互斥、旧响应丢弃和快照，src/workers 内的两个独立 Worker 分别解析读音和字形。动画在界面线程执行。
 - src/domain/reading.ts 使用整词注音，src/content/readings.json 是经过确认的整词纠音表。调整读音后补测试并更新数据版本。拼音路径表位于 src/content/pinyinPaths.json。
 - src/components/PinyinPlayer.vue、HanziPlayer.vue 分别定义两种笔顺组件。汉字使用 Hanzi Writer 坐标变换和字形轮廓，按中线裁剪逐笔绘制。重新进入时按最后已完成笔序恢复。轨迹变更时同时修改 study.ts 中 VERSION 的对应部分。

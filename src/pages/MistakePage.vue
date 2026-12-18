@@ -1,19 +1,33 @@
 <script setup lang="ts">
-import {ref,watch,onMounted,onBeforeUnmount,nextTick} from 'vue'
+import {computed,ref,watch,onMounted,onBeforeUnmount,nextTick} from 'vue'
 import {listItems,removeItem,addItem,getItem} from '../platform/db'
 import {settings as s,notify,selectedItem} from '../application/study'
 import type {SavedItem} from '../domain/contracts'
 import Icon from '../components/Icon.vue'
 import BookBackup from '../components/BookBackup.vue'
 import {openCard,router} from '../router'
-const filters=[['all','全部'],['char','单字'],['phrase','词组']] as const
+import {isTextbook,textbookItems} from '../content/textbooks'
+/** 个人分类固定在前，教材只展示设置中选中的册别。 */
+const filters=computed(()=>[
+ ['all','全部'],['char','单字'],['phrase','词组'],
+ ...s.visibleBooks.map(book=>[book,book] as const)
+] as const)
+/** 内置教材只读，个人字词仍可移除。 */
+const textbook=computed(()=>isTextbook(s.filter))
 const total=ref(0),items=ref<SavedItem[]>([]),loading=ref(true),error=ref(false)
 let request=0,delay=0,live=true
+/** 教材按课次分页，个人字词保留原有检索和排序。 */
 async function refresh(reset=true){
  const id=++request
  error.value=false;loading.value=true
  if(reset){s.limit=50;s.scroll=0}
  try{
+  if(isTextbook(s.filter)){
+   const found=textbookItems(s.filter,s.search)
+   total.value=found.length
+   items.value=found.slice(0,s.limit)
+   return
+  }
   if(s.exact&&s.filter==='all'&&s.search===s.exact){
    const target=await getItem(s.exact)
    if(id!==request||!live)return
@@ -33,7 +47,16 @@ async function refresh(reset=true){
  finally{if(id===request)loading.value=false}
 }
 watch(()=>s.bookRevision,()=>{void refresh(false)})
-watch(()=>[s.filter,s.search],()=>{s.exact='';clearTimeout(delay);request++;loading.value=true;delay=window.setTimeout(()=>refresh(),120)})
+// 切换范围时立即清除旧列表，避免将教材字当作可删除的个人记录。仅搜索输入需要防抖。
+watch(()=>[s.filter,s.search],([filter],[previous])=>{
+ s.exact='';clearTimeout(delay)
+ if(filter!==previous){
+  items.value=[];total.value=0
+  void refresh()
+ }else{
+  request++;loading.value=true;delay=window.setTimeout(()=>refresh(),120)
+ }
+})
 onMounted(async()=>{
  await refresh(false);await nextTick()
  if(live&&s.scroll)window.scrollTo(0,s.scroll)
@@ -69,13 +92,16 @@ async function remove(item:SavedItem){
  <div class="lookup mini"><Icon name="search"/><input aria-label="在错字集中搜索" placeholder="在错字集中搜索" v-model="s.search" type="search"/><button v-if="s.search" aria-label="清空" class="icon" @click="s.search=''"><Icon name="close"/></button></div>
  <div class="row spread" v-if="s.exact"><span class="smalltext">当前仅显示已收录的这一项</span><button class="link" @click="s.exact='';s.search=''">查看全部</button></div>
  <div class="row spread tools">
-  <div class="filters"><button v-for="[key,name] in filters" :key="key" :aria-pressed="s.filter===key" @click="s.exact && (s.search='');s.exact='';s.filter=key" >{{name}}</button></div>
+  <div class="filters" :class="{expanded:s.visibleBooks.length}">
+   <button v-for="[key,name] in filters" :key="key" :aria-pressed="s.filter===key" @click="s.exact && (s.search='');s.exact='';s.filter=key">{{name}}</button>
+  </div>
   <div class="actions">
-   <button class="primary" data-testid="book-play" :disabled="loading||error||(!total&&!s.search&&s.filter==='all')" @click="openTool('/play')"><Icon name="play" :size="17"/>播放全部</button>
+   <button class="primary" data-testid="book-play" :disabled="loading||error||(!total&&!s.search&&s.filter==='all')" @click="openTool('/play')"><Icon name="play" :size="17"/>{{textbook?'播放本册':'播放全部'}}</button>
    <button class="collect" data-testid="book-writing" :disabled="loading||error||!total" @click="openTool('/write')"><Icon name="pen" :size="17"/>练字</button>
    <button class="collect" data-testid="open-print" :disabled="loading||error||!total" @click="openTool('/print')"><Icon name="print" :size="18"/>打印</button>
   </div>
  </div>
+ <p v-if="textbook&&!error&&total" class="smalltext book-tip">点开汉字即可加入个人错字集。</p>
  <button v-if="error" class="warning" @click="refresh()">暂时无法读取，点击重试</button>
  <div v-else-if="!items.length&&!loading" class="blank">
   <span class="token"><Icon name="book" :size="39"/></span><h2>{{s.search||s.filter!=='all'?'没有找到匹配的字词':'还没有收录字词'}}</h2>
@@ -88,7 +114,7 @@ async function remove(item:SavedItem){
     <span class="token">{{Array.from(item.text)[0]}}</span>
     <span class="grow"><span class="smalltext reading">{{item.readings.map(r=>r||'·').join(' ')}}</span><b>{{item.text}}</b><span class="smalltext" v-if="item.sourceWord">来自「{{item.sourceWord}}」</span></span>
    </button>
-   <button class="icon" :aria-label="'移除'+item.text" @click="remove(item)"><Icon name="trash" :size="18"/></button>
+   <button v-if="!textbook" class="icon" :aria-label="'移除'+item.text" @click="remove(item)"><Icon name="trash" :size="18"/></button>
   </div>
   <button v-if="items.length<total" class="link" @click="s.limit+=50;refresh(false)">继续加载</button>
  </div>
@@ -100,9 +126,13 @@ async function remove(item:SavedItem){
 .actions .primary :deep(svg){fill:currentColor}
 .tools{flex-wrap:wrap;margin:14px 0;gap:12px}
 .tools .filters{margin:0}
+.filters.expanded{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+.tools .filters.expanded button{padding-inline:4px}
+.book-tip{margin-bottom:10px}
 .booklist>.link{grid-column:1/-1;justify-self:center}
 @media(max-width:365px){.tools .filters button{padding-inline:12px}}
 @media(min-width:600px){
+ .filters.expanded{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}
  .bar{margin-bottom:18px}
  .bar :deep(.backup),.actions button,.filters button{font-size:16px;min-height:46px}
  .tools{margin:20px 0}

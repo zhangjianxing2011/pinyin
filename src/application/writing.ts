@@ -1,4 +1,5 @@
 import { shallowRef } from 'vue'
+import { isTextbook } from '../content/textbooks'
 import type { Point } from '../domain/handwriting'
 import { readInk, writeInk, type BookFilter } from '../platform/db'
 import { keyFor, validReadings, upgradeReadings } from '../platform/checkpoint'
@@ -17,6 +18,7 @@ export interface WritingDraft {
 }
 export const lastWriting = shallowRef<WritingDraft|null>(null)
 
+/** 恢复个人分类或指定教材的练字进度，拒绝失效的册别和损坏的笔迹。 */
 export function decodeWriting(raw: string|null): WritingDraft|null {
   if (!raw || raw.length > 700000) return null
   try {
@@ -26,7 +28,7 @@ export function decodeWriting(raw: string|null): WritingDraft|null {
     if (keyFor(d.text) !== d.text || !validReadings(d.readings, size) ||
         !count(d.index) || d.index >= size || typeof d.tracing !== 'boolean' ||
         !count(d.errors) || !count(d.misses) || d.misses > d.errors ||
-        (d.book !== null && (!['all','char','phrase'].includes(d.book.filter) ||
+        (d.book !== null && ((!['all','char','phrase'].includes(d.book.filter) && !isTextbook(d.book.filter)) ||
           typeof d.book.search !== 'string' || typeof d.book.exact !== 'string')) ||
         !Array.isArray(d.strokes) || d.strokes.length > 64 ||
         !d.strokes.every(line => Array.isArray(line) && line.length > 0 && line.length <= 512 &&

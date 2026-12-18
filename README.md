@@ -6,12 +6,12 @@
 
 <p align="center">
   离线查字词、学笔顺、练写汉字、打印练习纸。<br>
-  <strong>Android 13 及以上</strong> · v0.5.4 · 无需注册
+  <strong>Android 13 及以上</strong> · v0.5.5 · 无需注册
 </p>
 
 <p align="center">
-  <a href="https://github.com/zhangjianxing2011/pinying/releases/latest">下载 APK</a> ·
-  <a href="https://github.com/zhangjianxing2011/pinying/actions/workflows/android-apk.yml">查看构建</a>
+  <a href="https://github.com/zhangjianxing2011/pinyin/releases/latest">下载 APK</a> ·
+  <a href="https://github.com/zhangjianxing2011/pinyin/actions/workflows/android-apk.yml">查看构建</a>
 </p>
 
 从 v0.5.4 起，发布页只提供标准版 `pinying-v版本号.apk`。标准版沿用 v0.5.2 起的固定签名，可直接覆盖更新同签名的标准版。
@@ -40,13 +40,19 @@ GitHub 早期版本使用临时签名，无法直接覆盖升级，也没有 JSO
 
 练习中的每个词都配有拼音和释义。离线搜索还可查询非四字成语等词条，部分生僻字暂无笔顺。
 
+## 按教材练字
+
+一年级上至三年级下六册默认隐藏。在「查字词 → 设置与关于 → 错字集显示的教材」中开启需要的册别，再到「错字集」选择教材，即可按课次查字、练字和打印。「播放本册」从第一个字开始播放整册。
+
+每课先列识字表，再补写字表，语文园地按书中位置穿插。同册重复字保留第一次出现的位置和读音。点开字卡可加入个人错字集，也可以在「查字词」中收录含这个字的词组。「全部、单字、词组」和备份只包含个人收录，删除个人记录不会改动教材。
+
 ## 平板和错字播放
 
 手机和平板共用同一安装包。平板竖屏会放大书写区域，错字集分两列显示。宽屏横放时，查字页可同时查看拼音和汉字笔顺，练字页左侧显示示范和提示，右侧保留大田字格。打印设置与 A4 预览也能并排查看。
 
 在「错字集」点「播放全部」，按收录时间从新到旧播放整本错字集，包含未加载的记录，不受搜索和分类筛选影响。词组从左到右逐字演示，四线三格显示保存的读音，田字格按笔顺书写。没有笔顺数据时会短暂显示汉字再继续。播放全程离线，不含语音朗读。
 
-可以暂停、调速、跳到上一字或下一字，也可以在播放列表中选词。切到后台会暂停，回来点「继续」即可。退出播放页再进入会从头开始。
+教材和个人错字播放均可选择 0.75×、1×、1.25×、1.5× 四档速度，默认 1×。可以暂停、跳到上一字或下一字，也可以在播放列表中选词。切到后台会暂停，回来点「继续」即可。退出播放页再进入会从头开始。
 
 [![平板横屏播放错字集，左侧为播放列表，右侧为「答」的拼音和第四笔演示](docs/screenshots/playback-tablet.png)](docs/screenshots/playback-tablet.png)
 
@@ -110,7 +116,7 @@ Set-Location android
 
 ### 通过标签自动打包
 
-推送版本标签后，[GitHub Actions](.github/workflows/android-apk.yml) 会核对版本、运行测试及全量注音检查、构建标准版，并在独立任务中签名及校验证书。成功后，[Releases](https://github.com/zhangjianxing2011/pinying/releases) 会提供一个标准版 APK，SHA-256 校验值列在发布说明中。普通分支提交不会触发发布。
+推送版本标签后，[GitHub Actions](.github/workflows/android-apk.yml) 会核对版本、运行测试及全量注音检查、构建标准版，并在独立任务中签名及校验证书。成功后，[Releases](https://github.com/zhangjianxing2011/pinyin/releases) 会提供一个标准版 APK，SHA-256 校验值列在发布说明中。普通分支提交不会触发发布。
 
 下一版发布前，同步更新 `package.json`、`package-lock.json` 和 `android/app/build.gradle` 中的版本号，递增 `versionCode`，再提交变更。以准备发布 0.5.2 版为例，执行以下命令。
 
@@ -124,6 +130,7 @@ git push origin v0.5.2
 
 ## 数据来源与许可
 
+- [教材字表](src/content/textbooks.json)按人民教育出版社统编《义务教育教科书·语文》（国家教材委员会 2024 年审核）一至三年级上下册整理。[六册电子教材目录及国家平台原页链接](https://github.com/NBrangerF/China-Textbook-New/tree/942fb77d90b5b5cff5f450f2b3a50eec3f16d072/小学/语文)。识字表含蓝色多音字，写字表未注音的字参考前册读音和本课语境补音。
 - 拼音由 [pinyin-pro](https://github.com/zh-lx/pinyin-pro) 辅助标注。组词和释义来自项目自编内容、维基词典、码谱等来源。自动注音和释义尚未逐条人工审校。
 - 汉字笔顺使用 [Hanzi Writer](https://github.com/chanind/hanzi-writer) 和 [Hanzi Writer Data](https://github.com/chanind/hanzi-writer-data)，字形数据遵循文鼎公众授权书（Arphic Public License）。
 - 维基词典改编释义遵循 CC BY-SA 4.0。码谱汇总数据标注为 MIT，部分上游来源尚未确认，商用前请复核相关权利。

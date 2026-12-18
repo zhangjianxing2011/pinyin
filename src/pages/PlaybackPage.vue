@@ -7,10 +7,14 @@ import type {SavedItem} from '../domain/contracts'
 import type {GlyphAnswer} from '../workers/glyph.worker'
 import {layoutPinyin, PEN_WIDTH, rules} from '../domain/pinyinLayout'
 import {allItems} from '../platform/db'
+import {settings} from '../application/study'
+import {isTextbook,textbookItems} from '../content/textbooks'
 import {back} from '../router'
 import HanziPlayer from '../components/HanziPlayer.vue'
 import Icon from '../components/Icon.vue'
 
+/** 进入播放页时确定当前册，标题和播放列表使用同一来源。 */
+const textbook = isTextbook(settings.filter) ? settings.filter : null
 const items = shallowRef<SavedItem[]>([])
 const word = ref(0), index = ref(0), done = ref(0)
 const entry = computed(() => items.value[word.value])
@@ -22,6 +26,8 @@ const last = computed(() => word.value === items.value.length-1 && index.value =
 const glyph = shallowRef<CharacterJson|null>(null)
 const loading = ref(true), failed = ref(false)
 const phase = ref<'loading'|'drawing'|'hold'|'missing'|'error'|'end'>('loading')
+/** 教材和个人错字共用四档笔顺播放速度，默认原速。 */
+const rates = [0.75, 1, 1.25, 1.5]
 const speed = ref(1), paused = ref(document.hidden)
 const queue = ref<HTMLElement>(), strip = ref<HTMLElement>()
 const wide = window.matchMedia('(min-width:840px) and (orientation:landscape)')
@@ -80,11 +86,12 @@ function jump(i:number) {
 }
 
 let worker:Worker|undefined, version = 0, timeout = 0, live = true
+/** 教材按整册课序播放，个人分类保留原有的全部播放规则。 */
 async function load() {
   loading.value = true
   failed.value = false
   try {
-    const book = await allItems()
+    const book = textbook ? textbookItems(textbook) : await allItems()
     if (!live) return
     items.value = book
     if (book.length) select(0,0)
@@ -171,7 +178,7 @@ onBeforeUnmount(() => {
 <template>
  <header class="bar detail">
   <button class="icon" aria-label="返回" @click="back"><Icon name="back" :size="24"/></button>
-  <b>错字播放</b>
+  <b>{{textbook ? textbook+'册播放' : '错字播放'}}</b>
   <button v-if="!sidebar && entry" class="link" data-testid="open-queue" @click="showQueue"><Icon name="list"/>列表</button>
   <span v-else class="icon"></span>
  </header>
@@ -205,7 +212,7 @@ onBeforeUnmount(() => {
      <button v-for="(letter,i) in chars" :key="i" :aria-current="i===index" @click="select(word,i)">{{letter}}</button>
     </div>
     <select v-model.number="speed" aria-label="播放速度">
-     <option v-for="rate in [0.75,1,1.5,2]" :key="rate" :value="rate">{{rate}}×</option>
+     <option v-for="rate in rates" :key="rate" :value="rate">{{rate}}×</option>
     </select>
    </div>
    <div class="card" data-testid="play-card" :data-char="char" :data-phase="phase">
